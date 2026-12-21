@@ -26,6 +26,7 @@
   --vfd:#9bffe0;
   --vfd-dim:#57a08d;
   --mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", "Roboto Mono", monospace;
+  --rcpt-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", "Noto Sans Mono CJK KR", "Apple SD Gothic Neo", "Noto Sans KR", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
 }
 *,*::before,*::after{ box-sizing:border-box; }
@@ -410,6 +411,14 @@ button,input{ -webkit-user-select:auto; user-select:auto; }
 .in-wrap input[type="number"]:focus{ border-color:#ff6a44; box-shadow: inset 0 2px 5px rgba(0,0,0,.75), 0 0 0 2px rgba(255,90,54,.25); }
 .in-wrap .unit{ font-size:11.5px; color:#9aa3b1; font-weight:600; min-width:16px; }
 .in-wrap .mid{ font-size:11.5px; color:#9aa3b1; font-weight:600; }
+.in-wrap input[type="text"]{
+  width:190px; padding:8px 10px; border-radius:9px;
+  border:1px solid #3b4048; background:#0a0c0f; color:#fff;
+  font-family:var(--rcpt-mono); font-size:15px; font-weight:700; text-align:left; outline:none;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.75); letter-spacing:.01em;
+}
+.in-wrap input[type="text"]::placeholder{ color:#5b6472; font-weight:500; }
+.in-wrap input[type="text"]:focus{ border-color:#ff6a44; box-shadow: inset 0 2px 5px rgba(0,0,0,.75), 0 0 0 2px rgba(255,90,54,.25); }
 
 .switch{ position:relative; width:48px; height:28px; flex:0 0 auto; }
 .switch input{ position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; cursor:pointer; z-index:2; }
@@ -477,6 +486,92 @@ button,input{ -webkit-user-select:auto; user-select:auto; }
   flex:0 0 auto; width:19px; height:19px; border-radius:50%; margin-top:1px;
   display:flex; align-items:center; justify-content:center;
   background:#ff5a36; color:#1b0703; font-size:11px; font-weight:900;
+}
+
+/* =========================================================
+   택시 요금 영수증 (감열지)
+   ========================================================= */
+.receipt-modal{
+  padding: calc(10px + var(--safe-t)) calc(10px + var(--safe-r)) calc(10px + var(--safe-b)) calc(10px + var(--safe-l));
+  background:rgba(3,4,6,.84);
+}
+.receipt-stage{
+  display:flex; flex-direction:column; gap:10px;
+  width:min(420px, 100%); max-height:100%; min-height:0; margin:0 auto;
+}
+.receipt-scroll{
+  flex:1 1 auto; min-height:0;
+  overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  padding:4px 8px 12px;
+}
+.receipt-reveal{
+  width:min(352px, 100%); margin:0 auto;
+  overflow:hidden;
+  filter:drop-shadow(0 14px 22px rgba(0,0,0,.55));
+}
+.receipt-paper{
+  width:100%;
+  color:#26231d;
+  font-family:var(--rcpt-mono);
+  font-size:12.5px; line-height:1.45; letter-spacing:-.01em;
+  -webkit-user-select:text; user-select:text;
+  -webkit-touch-callout:default;
+  will-change:transform;
+}
+.rcpt-zig{ display:block; line-height:0; pointer-events:none; }
+.rcpt-zig svg{ display:block; width:100%; height:9px; }
+.rcpt-body{
+  padding:12px 18px 16px;
+  background:
+    repeating-linear-gradient(0deg, rgba(85,70,42,.032) 0 1px, rgba(85,70,42,0) 1px 3px),
+    radial-gradient(90% 55% at 50% 32%, rgba(255,255,255,.60), rgba(255,255,255,0) 72%),
+    #fbf8ef;
+}
+.rcpt-car{ text-align:center; font-size:12.5px; font-weight:800; letter-spacing:.04em; margin-bottom:3px; word-break:break-all; }
+.rcpt-title{ text-align:center; font-size:16px; font-weight:800; letter-spacing:.01em; }
+.rcpt-basis{ text-align:center; font-size:11.5px; font-weight:600; color:#6f695d; margin-top:3px; }
+.rcpt-mock{ text-align:center; font-size:10.5px; font-weight:800; color:#a5432b; margin-top:2px; letter-spacing:.02em; }
+.rcpt-rule{ height:0; border-top:1px dashed #b8b0a0; margin:8px 0; }
+.rcpt-rule.solid{ border-top-style:solid; border-top-color:#8f8878; }
+.rcpt-row{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:1.5px 0; font-variant-numeric:tabular-nums; }
+.rcpt-row .k{ color:#575145; font-size:11.5px; font-weight:600; white-space:nowrap; }
+.rcpt-row .v{ color:#26231d; font-size:12.5px; font-weight:700; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.rcpt-total{ align-items:center; padding:2px 0 1px; }
+.rcpt-total .k{ color:#26231d; font-size:14px; font-weight:800; letter-spacing:.08em; }
+.rcpt-total .v{ color:#26231d; font-size:18px; font-weight:800; letter-spacing:.01em; }
+.rcpt-no .k{ font-size:10px; color:#7b7466; }
+.rcpt-no .v{ font-size:10.5px; color:#4f493e; font-weight:600; letter-spacing:.01em; }
+.rcpt-barcode{ margin:9px 0 0; height:38px; }
+.rcpt-barcode svg{ display:block; width:100%; height:38px; }
+.rcpt-note{ text-align:center; margin-top:8px; font-size:11.5px; font-weight:800; letter-spacing:.01em; }
+.rcpt-note small{ display:block; margin-top:2px; font-size:10px; font-weight:600; color:#6f695d; letter-spacing:0; }
+
+.receipt-preview{
+  width:min(352px, 100%); margin:14px auto 0; padding:10px;
+  border-radius:12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
+  text-align:center;
+}
+.receipt-preview p{ margin:0 0 8px; font-size:11.5px; color:#d7dbe3; line-height:1.45; word-break:keep-all; }
+.receipt-preview img{ display:block; width:100%; height:auto; border-radius:6px; background:#fff; -webkit-touch-callout:default; }
+
+.receipt-bar{ flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.receipt-bar .btn{ min-height:46px; padding:8px 10px; font-size:13.5px; border-radius:12px; white-space:nowrap; }
+#btnReceiptShare{ grid-column:1 / -1; }
+
+@media (orientation: landscape){
+  .receipt-stage{ flex-direction:row; align-items:stretch; width:min(760px, 100%); gap:10px; }
+  .receipt-scroll{ padding:2px 10px 6px; }
+  .receipt-bar{ flex:0 0 172px; display:flex; flex-direction:column; justify-content:center; gap:8px; }
+  .receipt-bar .btn{ flex:0 0 auto; min-height:42px; font-size:12.5px; }
+}
+@media (orientation: landscape) and (max-height:480px){
+  .receipt-bar .btn{ min-height:38px; font-size:12px; padding:6px 8px; }
+  .in-wrap input[type="text"]{ padding:6px 8px; font-size:15px; }
+}
+@media (orientation: portrait) and (max-width:350px){
+  .receipt-bar .btn{ font-size:12.5px; min-height:44px; }
+  .rcpt-body{ padding:10px 14px 14px; }
+  .rcpt-row .v{ font-size:12px; }
 }
 
 /* 토스트 */
@@ -724,6 +819,10 @@ button,input{ -webkit-user-select:auto; user-select:auto; }
       <div class="f-label">심야 자동 적용<small>23:00 ~ 04:00 자동 감지</small></div>
       <label class="switch"><input type="checkbox" id="inNightAuto"><span class="track"></span></label>
     </div>
+    <div class="field col">
+      <div class="f-label">차량번호 / 상호<small>영수증 상단에 표시 · 비워둘 수 있어요</small></div>
+      <div class="in-wrap"><input type="text" id="inCarInfo" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: 경기 31바 4800"></div>
+    </div>
 
     <div class="sheet-actions">
       <button class="btn ghost" id="btnResetSettings" type="button">기본값 복원</button>
@@ -765,7 +864,28 @@ button,input{ -webkit-user-select:auto; user-select:auto; }
     </div>
     <div id="summaryRows"></div>
     <div class="sheet-actions">
-      <button class="btn primary" id="btnSummaryClose" type="button">빈차로 복귀</button>
+      <button class="btn ghost" id="btnSummaryClose" type="button">빈차로 복귀</button>
+      <button class="btn primary" id="btnReceiptIssue" type="button">영수증 발행</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 택시 요금 영수증 모달 ================= -->
+<div class="modal receipt-modal" id="receiptModal" aria-hidden="true">
+  <div class="receipt-stage" role="dialog" aria-modal="true" aria-label="택시 요금 영수증">
+    <div class="receipt-scroll" id="receiptScroll">
+      <div class="receipt-reveal" id="receiptReveal">
+        <div class="receipt-paper" id="receiptPaper"></div>
+      </div>
+      <div class="receipt-preview hidden" id="receiptPreview">
+        <p id="receiptPreviewNote">이미지가 준비됐어요. 길게 눌러 ‘사진에 추가’를 선택하거나 아래 내려받기를 이용하세요.</p>
+        <img id="receiptPreviewImg" alt="택시 요금 영수증 이미지">
+      </div>
+    </div>
+    <div class="receipt-bar">
+      <button class="btn primary" id="btnReceiptShare" type="button">이미지 공유 / 저장</button>
+      <button class="btn ghost" id="btnReceiptCopy" type="button">내용 복사</button>
+      <button class="btn ghost" id="btnReceiptClose" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -808,7 +928,8 @@ var DEFAULT_SETTINGS = {
   timeWon: 100,        // 저속 시간요금 단위 금액 (원)
   outRate: 20,         // 시외 할증률 (%)
   nightRate: 30,       // 심야 할증률 (%)
-  nightAuto: true      // 23:00~04:00 자동 심야 할증
+  nightAuto: true,     // 23:00~04:00 자동 심야 할증
+  carInfo: '경기 31바 4800'   // 영수증 상단 차량번호 / 상호
 };
 var LIMITS = {
   baseFare:[0, 1000000], baseDist:[0, 1000000], distUnit:[1, 100000], distWon:[0, 1000000],
@@ -827,7 +948,12 @@ function sanitizeSettings(raw){
     if (isFinite(v)) out[k] = Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], v));
   }
   out.nightAuto = (raw.nightAuto === undefined) ? true : !!raw.nightAuto;
+  out.carInfo = sanitizeCarInfo(raw.carInfo);
   return out;
+}
+function sanitizeCarInfo(v){
+  if (typeof v !== 'string') return DEFAULT_SETTINGS.carInfo;
+  return v.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 24);
 }
 var settings = (function(){
   try { return sanitizeSettings(JSON.parse(localStorage.getItem(LS_KEY))); }
@@ -1306,6 +1432,8 @@ function confirmEndTrip(){
     slowSec: S.slowSec,
     started: started,
     ended: ended,
+    mock: S.mock,
+    receiptNo: genReceiptNo(ended),
     avgKmh: S.elapsed > 1 ? (S.distM / 1000) / (S.elapsed / 3600) : 0
   };
   stopWatch();
@@ -1322,6 +1450,7 @@ function confirmEndTrip(){
   showSummary(summary);
 }
 function showSummary(sm){
+  lastSummary = sm;
   var f = sm.fare;
   $('summaryWhen').textContent = fmtHM(sm.started) + ' ~ ' + fmtHM(sm.ended) + ' · 경기 중형 기준';
   $('summaryTotal').textContent = fmtWon(f.total);
@@ -1497,13 +1626,14 @@ function populateSettingsForm(){
     $(pair[1]).value = String(settings[pair[0]]);
   });
   $('inNightAuto').checked = !!settings.nightAuto;
+  $('inCarInfo').value = settings.carInfo || '';
 }
 function openSettings(){
   populateSettingsForm();
   openModal('settingsModal');
 }
 function readSettingsForm(){
-  var raw = { nightAuto: $('inNightAuto').checked };
+  var raw = { nightAuto: $('inNightAuto').checked, carInfo: $('inCarInfo').value };
   SETTING_FIELDS.forEach(function(pair){
     var v = Number($(pair[1]).value);
     if (isFinite(v) && $(pair[1]).value !== '') raw[pair[0]] = v;
@@ -2228,7 +2358,470 @@ function drawRoad(now, dt, speedKmh){
 }
 
 /* =========================================================
-   12. 메인 루프
+   12. 택시 요금 영수증 (감열지 · PNG · 공유/복사)
+   ========================================================= */
+var lastSummary = null;
+var lastReceipt = null;
+var receiptBlobUrl = null;
+var receiptAudioCtx = null;
+var RCPT_FONT = '"SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", "Noto Sans Mono CJK KR", "Apple SD Gothic Neo", "Noto Sans KR", monospace';
+
+function escHTML(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function genReceiptNo(d){
+  var r = Math.floor(Math.random() * 9000) + 1000;
+  return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' +
+         pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + '-' + r;
+}
+function fmtDateTime(d){
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+         pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function receiptModel(sm){
+  var f = sm.fare;
+  var outWon = f.outOn ? Math.round(f.outAmt / 100) * 100 : 0;
+  var nightWon = f.nightOn ? Math.round(f.nightAmt / 100) * 100 : 0;
+  return {
+    no: sm.receiptNo || genReceiptNo(sm.ended),
+    car: (settings.carInfo || '').trim(),
+    basis: '경기도 중형택시',
+    mock: !!sm.mock,
+    info: [
+      ['승차시각', fmtDateTime(sm.started)],
+      ['하차시각', fmtDateTime(sm.ended)],
+      ['주행거리', (sm.distM / 1000).toFixed(2) + ' km'],
+      ['주행시간', fmtClock(sm.elapsed)],
+      ['평균속도', Math.round(sm.avgKmh) + ' km/h']
+    ],
+    charges: [
+      ['기본요금', fmtWon(f.base)],
+      ['거리요금', fmtWon(f.distCharge)],
+      ['시간요금', fmtWon(f.timeCharge)],
+      ['시외할증', fmtWon(outWon)],
+      ['심야할증', fmtWon(nightWon)]
+    ],
+    total: fmtWon(f.total)
+  };
+}
+function rcptBars(seedStr){
+  var h = 2166136261 >>> 0, i;
+  for (i = 0; i < seedStr.length; i++){
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  function rnd(){
+    h ^= h << 13; h >>>= 0;
+    h ^= h >>> 17;
+    h ^= h << 5; h >>>= 0;
+    return h / 4294967296;
+  }
+  var bars = [[0, 2]], x = 4;
+  while (x < 190){
+    var w = 1 + Math.floor(rnd() * 3);
+    if (x + w > 194) break;
+    bars.push([x, w]);
+    x += w + 1 + Math.floor(rnd() * 2);
+  }
+  bars.push([196, 2]);
+  return bars;
+}
+function rcptBarcodeSVG(seed){
+  var bars = rcptBars(seed), out = '<svg viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">';
+  for (var i = 0; i < bars.length; i++){
+    out += '<rect x="' + bars[i][0] + '" y="0" width="' + bars[i][1] + '" height="44" fill="#211e19"/>';
+  }
+  return out + '</svg>';
+}
+function rcptRowHTML(k, v, cls){
+  return '<div class="rcpt-row' + (cls ? ' ' + cls : '') + '"><span class="k">' + escHTML(k) + '</span><span class="v">' + escHTML(v) + '</span></div>';
+}
+function buildReceiptDOM(m){
+  var zigTop = '<svg width="100%" height="9" aria-hidden="true" focusable="false"><defs><pattern id="rcptZigT" width="16" height="9" patternUnits="userSpaceOnUse"><polygon points="0,9 8,0 16,9" fill="#fbf8ef"/></pattern></defs><rect width="100%" height="9" fill="url(#rcptZigT)"/></svg>';
+  var zigBot = '<svg width="100%" height="9" aria-hidden="true" focusable="false"><defs><pattern id="rcptZigB" width="16" height="9" patternUnits="userSpaceOnUse"><polygon points="0,0 8,9 16,0" fill="#fbf8ef"/></pattern></defs><rect width="100%" height="9" fill="url(#rcptZigB)"/></svg>';
+  var h = [];
+  h.push('<div class="rcpt-zig rcpt-zig-t">' + zigTop + '</div>');
+  h.push('<div class="rcpt-body">');
+  if (m.car) h.push('<div class="rcpt-car">' + escHTML(m.car) + '</div>');
+  h.push('<div class="rcpt-title">[ 택시 요금 영수증 ]</div>');
+  h.push('<div class="rcpt-basis">' + escHTML(m.basis) + '</div>');
+  if (m.mock) h.push('<div class="rcpt-mock">(모의 주행 테스트)</div>');
+  h.push('<div class="rcpt-rule"></div>');
+  m.info.forEach(function(r){ h.push(rcptRowHTML(r[0], r[1])); });
+  h.push('<div class="rcpt-rule"></div>');
+  m.charges.forEach(function(r){ h.push(rcptRowHTML(r[0], r[1])); });
+  h.push('<div class="rcpt-rule solid"></div>');
+  h.push(rcptRowHTML('합 계', m.total, 'rcpt-total'));
+  h.push('<div class="rcpt-rule"></div>');
+  h.push(rcptRowHTML('영수증번호', m.no, 'rcpt-no'));
+  h.push('<div class="rcpt-barcode">' + rcptBarcodeSVG(m.no) + '</div>');
+  h.push('<div class="rcpt-note">이용해 주셔서 감사합니다<small>오늘도 안전 운행하세요</small></div>');
+  h.push('</div>');
+  h.push('<div class="rcpt-zig rcpt-zig-b">' + zigBot + '</div>');
+  return h.join('');
+}
+function buildReceiptText(m){
+  var L = [];
+  L.push('[ 택시 요금 영수증 ]');
+  if (m.car) L.push(m.car);
+  L.push(m.basis + (m.mock ? ' (모의 주행 테스트)' : ''));
+  L.push('');
+  m.info.forEach(function(r){ L.push(r[0] + '  ' + r[1]); });
+  L.push('--------------------------------');
+  m.charges.forEach(function(r){ L.push(r[0] + '  ' + r[1]); });
+  L.push('--------------------------------');
+  L.push('합계  ' + m.total);
+  L.push('');
+  L.push('영수증번호  ' + m.no);
+  L.push('');
+  L.push('이용해 주셔서 감사합니다');
+  return L.join('\n');
+}
+
+/* ---- Canvas PNG (DOM 영수증과 같은 조판을 고해상도로 그림) ---- */
+function rcptPaperPath(ctx, W, H, TH, TW){
+  ctx.beginPath();
+  ctx.moveTo(0, TH);
+  var x;
+  for (x = 0; x < W; x += TW){
+    ctx.lineTo(Math.min(x + TW / 2, W), 0);
+    ctx.lineTo(Math.min(x + TW, W), TH);
+  }
+  ctx.lineTo(W, H - TH);
+  for (x = W; x > 0; x -= TW){
+    ctx.lineTo(Math.max(x - TW / 2, 0), H);
+    ctx.lineTo(Math.max(x - TW, 0), H - TH);
+  }
+  ctx.closePath();
+}
+function rcptRuleY(ctx, W, padX, y, style, paint){
+  if (paint){
+    ctx.save();
+    ctx.strokeStyle = (style === 'solid') ? '#8f8878' : '#b8b0a0';
+    ctx.lineWidth = 1;
+    if (ctx.setLineDash) ctx.setLineDash(style === 'solid' ? [] : [4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padX, y + 5.5);
+    ctx.lineTo(W - padX, y + 5.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+  return y + 12;
+}
+function rcptDrawRow(ctx, W, padX, y, k, v, paint){
+  var kSize = 12, vSize = 13, kWeight = 600, vWeight = 700, kColor = '#575145', vColor = '#26231d';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = kWeight + ' ' + kSize + 'px ' + RCPT_FONT;
+  if (paint){ ctx.fillStyle = kColor; ctx.fillText(k, padX, y + kSize + 5); }
+  ctx.font = vWeight + ' ' + vSize + 'px ' + RCPT_FONT;
+  var vw = ctx.measureText(v).width;
+  if (paint){ ctx.fillStyle = vColor; ctx.fillText(v, W - padX - vw, y + vSize + 5); }
+  return y + 25;
+}
+function rcptContent(ctx, W, m, paint){
+  var PADX = 26, TH = 9;
+  var y = TH + 18;
+  ctx.textBaseline = 'alphabetic';
+
+  if (m.car){
+    ctx.font = '800 17px ' + RCPT_FONT;
+    ctx.textAlign = 'center';
+    if (paint){ ctx.fillStyle = '#26231d'; ctx.fillText(m.car, W / 2, y + 14); }
+    y += 26;
+  }
+  ctx.font = '800 21px ' + RCPT_FONT;
+  ctx.textAlign = 'center';
+  if (paint){ ctx.fillStyle = '#26231d'; ctx.fillText('[ 택시 요금 영수증 ]', W / 2, y + 17); }
+  y += 29;
+
+  ctx.font = '600 13px ' + RCPT_FONT;
+  if (paint){ ctx.fillStyle = '#6f695d'; ctx.fillText(m.basis, W / 2, y + 12); }
+  y += 19;
+  if (m.mock){
+    ctx.font = '800 12.5px ' + RCPT_FONT;
+    if (paint){ ctx.fillStyle = '#a5432b'; ctx.fillText('(모의 주행 테스트)', W / 2, y + 12); }
+    y += 19;
+  }
+  y += 5;
+  y = rcptRuleY(ctx, W, PADX, y, 'dashed', paint);
+  m.info.forEach(function(r){ y = rcptDrawRow(ctx, W, PADX, y, r[0], r[1], paint); });
+  y += 4;
+  y = rcptRuleY(ctx, W, PADX, y, 'dashed', paint);
+  m.charges.forEach(function(r){ y = rcptDrawRow(ctx, W, PADX, y, r[0], r[1], paint); });
+  y += 4;
+  y = rcptRuleY(ctx, W, PADX, y, 'solid', paint);
+  y += 2;
+
+  // 합계
+  ctx.textAlign = 'left';
+  ctx.font = '800 15px ' + RCPT_FONT;
+  if (paint){ ctx.fillStyle = '#26231d'; ctx.fillText('합 계', PADX, y + 21); }
+  ctx.font = '800 19.5px ' + RCPT_FONT;
+  var tw = ctx.measureText(m.total).width;
+  if (paint){ ctx.fillStyle = '#26231d'; ctx.fillText(m.total, W - PADX - tw, y + 23); }
+  y += 34;
+  y = rcptRuleY(ctx, W, PADX, y, 'dashed', paint);
+
+  // 영수증 번호
+  ctx.textAlign = 'left';
+  ctx.font = '600 10.5px ' + RCPT_FONT;
+  if (paint){ ctx.fillStyle = '#7b7466'; ctx.fillText('영수증번호', PADX, y + 12); }
+  ctx.font = '600 11px ' + RCPT_FONT;
+  var nw = ctx.measureText(m.no).width;
+  if (paint){ ctx.fillStyle = '#4f493e'; ctx.fillText(m.no, W - PADX - nw, y + 12); }
+  y += 21;
+
+  // 바코드
+  var bcH = 40;
+  if (paint){
+    var bars = rcptBars(m.no), bcW = W - PADX * 2, sx = bcW / 200;
+    ctx.fillStyle = '#211e19';
+    for (var i = 0; i < bars.length; i++){
+      ctx.fillRect(PADX + bars[i][0] * sx, y, Math.max(1.2, bars[i][1] * sx), bcH);
+    }
+  }
+  y += bcH + 15;
+
+  ctx.textAlign = 'center';
+  ctx.font = '800 13.5px ' + RCPT_FONT;
+  if (paint){ ctx.fillStyle = '#26231d'; ctx.fillText('이용해 주셔서 감사합니다', W / 2, y + 13); }
+  y += 19;
+  ctx.font = '600 11.5px ' + RCPT_FONT;
+  if (paint){ ctx.fillStyle = '#6f695d'; ctx.fillText('오늘도 안전 운행하세요', W / 2, y + 11); }
+  y += 14;
+
+  return Math.ceil(y + TH);
+}
+function drawReceiptCanvas(m){
+  var W = 384, M = 14, TH = 9, TW = 16, S = 3;
+  var dry = document.createElement('canvas').getContext('2d');
+  var H = rcptContent(dry, W, m, false);
+  var cv = document.createElement('canvas');
+  cv.width = (W + M * 2) * S;
+  cv.height = (H + M * 2) * S;
+  var ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+  ctx.translate(M, M);
+
+  // 종이 그림자 + 본체
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.42)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 6;
+  rcptPaperPath(ctx, W, H, TH, TW);
+  ctx.fillStyle = '#fbf8ef';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  rcptPaperPath(ctx, W, H, TH, TW);
+  ctx.clip();
+  ctx.fillStyle = '#fbf8ef';
+  ctx.fillRect(0, 0, W, H);
+  var g = ctx.createRadialGradient(W / 2, H * 0.33, 8, W / 2, H * 0.33, H * 0.85);
+  g.addColorStop(0, 'rgba(255,255,255,.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(85,70,42,.032)';
+  for (var yy = 0; yy < H; yy += 3){ ctx.fillRect(0, yy, W, 1); }
+  rcptContent(ctx, W, m, true);
+  ctx.restore();
+  return cv;
+}
+
+/* ---- 도트프린터 효과음 (무음·차단 시 무오류) ---- */
+function playPrinterSound(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!receiptAudioCtx) receiptAudioCtx = new AC();
+    var ac = receiptAudioCtx;
+    if (ac.state === 'suspended' && ac.resume){
+      var pr = ac.resume();
+      if (pr && pr.catch) pr.catch(function(){});
+    }
+    var now = ac.currentTime + 0.02;
+    var dur = 0.98, i;
+    var master = ac.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.055, now + 0.03);
+    master.gain.setValueAtTime(0.055, now + dur - 0.07);
+    master.gain.linearRampToValueAtTime(0.0001, now + dur);
+    master.connect(ac.destination);
+    for (i = 0; i < 28; i++){
+      var t0 = now + (i / 28) * dur;
+      var osc = ac.createOscillator();
+      var gn = ac.createGain();
+      osc.type = (i % 2 === 0) ? 'square' : 'sawtooth';
+      var f = 1450 + ((i * 37) % 9) * 130 + (i % 3) * 90;
+      osc.frequency.setValueAtTime(f, t0);
+      osc.frequency.setValueAtTime(f * 0.76, t0 + 0.012);
+      gn.gain.setValueAtTime(0.0001, t0);
+      gn.gain.linearRampToValueAtTime(0.50, t0 + 0.004);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.022 + (i % 4) * 0.004);
+      osc.connect(gn);
+      gn.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + 0.045);
+    }
+    var tb = now + dur + 0.03;
+    var ob = ac.createOscillator(), gb = ac.createGain();
+    ob.type = 'sine';
+    ob.frequency.setValueAtTime(1760, tb);
+    ob.frequency.setValueAtTime(2349, tb + 0.06);
+    gb.gain.setValueAtTime(0.0001, tb);
+    gb.gain.linearRampToValueAtTime(0.07, tb + 0.012);
+    gb.gain.exponentialRampToValueAtTime(0.0001, tb + 0.24);
+    ob.connect(gb);
+    gb.connect(ac.destination);
+    ob.start(tb);
+    ob.stop(tb + 0.27);
+  } catch (e) {}
+}
+
+/* ---- 영수증 열기 · 닫기 ---- */
+function hideReceiptPreview(){
+  $('receiptPreview').classList.add('hidden');
+  var img = $('receiptPreviewImg');
+  if (img) img.removeAttribute('src');
+  if (receiptBlobUrl){
+    try { URL.revokeObjectURL(receiptBlobUrl); } catch (e) {}
+    receiptBlobUrl = null;
+  }
+}
+function openReceipt(){
+  if (!lastSummary) return;
+  var m = receiptModel(lastSummary);
+  lastReceipt = { data: m, text: buildReceiptText(m) };
+  $('receiptPaper').innerHTML = buildReceiptDOM(m);
+  hideReceiptPreview();
+  var paper = $('receiptPaper');
+  var reduce = false;
+  try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  paper.style.transition = 'none';
+  paper.style.transform = reduce ? 'translateY(0)' : 'translateY(104%)';
+  $('receiptScroll').scrollTop = 0;
+  closeModal('summaryModal');
+  openModal('receiptModal');
+  if (!reduce){
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        paper.style.transition = 'transform 1.18s cubic-bezier(.13,.72,.19,1)';
+        paper.style.transform = 'translateY(0)';
+      });
+    });
+  }
+  playPrinterSound();
+}
+function closeReceipt(){
+  closeModal('receiptModal');
+  hideReceiptPreview();
+}
+
+/* ---- PNG 생성 · 공유/저장 · 복사 ---- */
+function receiptCanvasBlob(cv){
+  try {
+    var url = cv.toDataURL('image/png');
+    var bin = atob(url.split(',')[1]), len = bin.length;
+    var arr = new Uint8Array(len);
+    for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: 'image/png' });
+  } catch (e) { return null; }
+}
+function receiptFileName(m){
+  return 'taxi-receipt-' + String(m.no).replace(/[^0-9A-Za-z-]/g, '') + '.png';
+}
+function receiptFallbackDownload(blob, fname){
+  try {
+    if (receiptBlobUrl){ try { URL.revokeObjectURL(receiptBlobUrl); } catch (e) {} }
+    receiptBlobUrl = URL.createObjectURL(blob);
+    $('receiptPreviewImg').src = receiptBlobUrl;
+    $('receiptPreview').classList.remove('hidden');
+    var a = document.createElement('a');
+    a.href = receiptBlobUrl;
+    a.download = fname;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ if (a.parentNode) a.parentNode.removeChild(a); }, 200);
+    showToast('영수증 이미지를 내려받았어요');
+    setTimeout(function(){
+      try { $('receiptPreview').scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }, 150);
+  } catch (e) {
+    showToast('이미지를 저장하지 못했어요.');
+  }
+}
+function onReceiptShare(){
+  if (!lastReceipt) return;
+  var m = lastReceipt.data;
+  var cv = drawReceiptCanvas(m);
+  var blob = receiptCanvasBlob(cv);
+  if (!blob){ showToast('이미지를 만들지 못했어요.'); return; }
+  var fname = receiptFileName(m);
+  var file = null;
+  try { file = new File([blob], fname, { type: 'image/png' }); } catch (e) { file = null; }
+  var canShare = false;
+  try {
+    canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+  } catch (e) { canShare = false; }
+  if (canShare){
+    try {
+      var pr = navigator.share({
+        files: [file],
+        title: '택시 요금 영수증',
+        text: '택시 요금 영수증 ' + m.total
+      });
+      if (pr && pr.then){
+        pr.then(function(){ showToast('공유 시트를 열었어요'); }, function(err){
+          if (err && err.name === 'AbortError') return;
+          receiptFallbackDownload(blob, fname);
+        });
+      }
+    } catch (e) {
+      receiptFallbackDownload(blob, fname);
+    }
+  } else {
+    receiptFallbackDownload(blob, fname);
+  }
+}
+function legacyCopyText(text){
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (ta.parentNode) ta.parentNode.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+function onReceiptCopy(){
+  if (!lastReceipt) return;
+  var text = lastReceipt.text;
+  function ok(){ showToast('영수증 내용을 복사했어요'); }
+  function fallback(){
+    if (legacyCopyText(text)) ok();
+    else showToast('복사가 막혀 있어요. 영수증을 길게 눌러 직접 복사해 주세요.');
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else fallback();
+  } catch (e) { fallback(); }
+}
+
+/* =========================================================
+   13. 메인 루프
    ========================================================= */
 var lastFrame = performance.now();
 function loop(now){
@@ -2267,7 +2860,7 @@ function loop(now){
 }
 
 /* =========================================================
-   13. 이벤트 바인딩
+   14. 이벤트 바인딩
    ========================================================= */
 btnStart.addEventListener('click', startTrip);
 btnPause.addEventListener('click', pauseTrip);
@@ -2329,6 +2922,15 @@ $('btnEndConfirm').addEventListener('click', confirmEndTrip);
 $('btnSummaryClose').addEventListener('click', function(){
   closeModal('summaryModal');
 });
+$('btnReceiptIssue').addEventListener('click', openReceipt);
+
+// 영수증 모달
+$('btnReceiptShare').addEventListener('click', onReceiptShare);
+$('btnReceiptCopy').addEventListener('click', onReceiptCopy);
+$('btnReceiptClose').addEventListener('click', closeReceipt);
+$('receiptModal').addEventListener('click', function(e){
+  if (e.target === $('receiptModal')) closeReceipt();
+});
 
 // 위치 권한 안내 모달
 $('btnGeoClose').addEventListener('click', function(){ closeModal('geoModal'); });
@@ -2373,7 +2975,7 @@ if ('ResizeObserver' in window){
 }
 
 /* =========================================================
-   14. 초기화
+   15. 초기화
    ========================================================= */
 function init(){
   resizeRoad();
