@@ -1520,10 +1520,113 @@ function applySettings(newSettings, msg){
 }
 
 /* =========================================================
-   11. 도로 · 말 애니메이션 (Canvas)
+   11. 도로 · 말 애니메이션 (VFD 도트 매트릭스 Canvas)
+   - 실제 한국 택시미터 VFD 창 감성: 짙은 녹색 검정 바탕 + 꺼진 도트 그리드
+   - 산 능선 · 스카이라인 · 가로등 · 도로 차선은 도트/라인 스타일 패럴랙스
+   - 말은 관절 기반 베지어 실루엣을 저해상도 그리드에 래스터화한 뒤
+     도트 매트릭스 LED(네온 그린)로 변환해 표시
    ========================================================= */
 var roadW = 0, roadH = 0, roadDpr = 2;
 var sceneScroll = 0;
+var VFD_ROWS = 36;                       // 세로 도트 수 (가로 도트 수는 화면 비율에 따름)
+var VFD_SUB = 2;                         // 실루엣 래스터화 서브픽셀 배율
+var dotPitch = 6, dotCols = 0, dotRows = VFD_ROWS;
+var vfdGridCv = null, vfdGctx = null;
+var vfdBgCv = null, vfdBgKey = '';
+var vfdSprites = null;
+var vfdRidgeShift = 0;
+
+/* ---- 도트 스프라이트 (켜진 LED 발광) ---- */
+function vfdMakeSprite(P, dpr, mult, stops){
+  var size = Math.max(6, Math.ceil(P * mult * dpr));
+  var cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  var c = cv.getContext('2d'), m = size / 2;
+  var gr = c.createRadialGradient(m, m, 0, m, m, m);
+  for (var i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+  c.fillStyle = gr;
+  c.beginPath(); c.arc(m, m, m, 0, Math.PI * 2); c.fill();
+  return { canvas: cv, size: size };
+}
+
+function buildVfdSprites(P, dpr){
+  return {
+    dpr: dpr,
+    // 가장 밝은 도트 (말 가까운 쪽 · 차선)
+    hot: vfdMakeSprite(P, dpr, 2.75, [
+      [0.00, 'rgba(232,255,242,1)'],
+      [0.13, 'rgba(158,255,210,1)'],
+      [0.26, 'rgba(74,255,158,1)'],
+      [0.41, 'rgba(51,240,138,0.70)'],
+      [0.64, 'rgba(34,200,112,0.24)'],
+      [1.00, 'rgba(18,140,80,0)']
+    ]),
+    // 중간 밝기 (먼 쪽 다리 · 산 능선 · 창문)
+    mid: vfdMakeSprite(P, dpr, 2.35, [
+      [0.00, 'rgba(176,255,216,0.96)'],
+      [0.20, 'rgba(80,250,162,0.84)'],
+      [0.42, 'rgba(46,215,130,0.40)'],
+      [0.68, 'rgba(28,170,100,0.11)'],
+      [1.00, 'rgba(16,120,70,0)']
+    ]),
+    // 은은한 시안-민트 (냉색 창문 포인트)
+    cool: vfdMakeSprite(P, dpr, 2.35, [
+      [0.00, 'rgba(214,255,246,0.96)'],
+      [0.20, 'rgba(90,255,206,0.86)'],
+      [0.42, 'rgba(52,220,170,0.40)'],
+      [0.68, 'rgba(30,170,130,0.11)'],
+      [1.00, 'rgba(16,120,90,0)']
+    ]),
+    // 꺼진 배경 요소 (건물 외곽 · 지평선 · 도트 텍스처)
+    dim: vfdMakeSprite(P, dpr, 2.15, [
+      [0.00, 'rgba(90,235,160,0.60)'],
+      [0.30, 'rgba(56,196,124,0.42)'],
+      [0.60, 'rgba(34,150,96,0.16)'],
+      [1.00, 'rgba(20,110,70,0)']
+    ]),
+    // 가로등 후광
+    glow: vfdMakeSprite(P, dpr, 12, [
+      [0.00, 'rgba(120,255,190,0.34)'],
+      [0.25, 'rgba(70,235,150,0.15)'],
+      [0.60, 'rgba(40,180,110,0.045)'],
+      [1.00, 'rgba(20,120,70,0)']
+    ])
+  };
+}
+
+/* ---- 패널 배경 + 꺼진 도트 그리드 (리사이즈 시 1회 캐시) ---- */
+function buildVfdBackground(b, w, h, P, cols, rows, dpr){
+  b.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var W = w / dpr, H = h / dpr;
+
+  var g = b.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0.00, '#04120b');
+  g.addColorStop(0.45, '#071d13');
+  g.addColorStop(0.72, '#082417');
+  g.addColorStop(1.00, '#04140d');
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+
+  // 은은한 VFD 창 내부 광
+  var rg = b.createRadialGradient(W * 0.5, H * 0.64, 4, W * 0.5, H * 0.64, Math.max(W, H) * 0.72);
+  rg.addColorStop(0.00, 'rgba(44,200,128,0.11)');
+  rg.addColorStop(0.55, 'rgba(22,130,84,0.035)');
+  rg.addColorStop(1.00, 'rgba(0,0,0,0.30)');
+  b.fillStyle = rg; b.fillRect(0, 0, W, H);
+
+  // 꺼진 도트 그리드
+  var r, c, cx, cy, R = P * 0.25;
+  for (r = 0; r < rows; r++){
+    cy = (r + 0.5) * P;
+    for (c = 0; c < cols; c++){
+      cx = (c + 0.5) * P;
+      b.fillStyle = 'rgba(58,196,128,0.17)';
+      b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.fill();
+      b.fillStyle = 'rgba(160,255,205,0.045)';
+      b.beginPath(); b.arc(cx - R * 0.24, cy - R * 0.24, R * 0.42, 0, Math.PI * 2); b.fill();
+    }
+  }
+}
+
 function resizeRoad(){
   var rect = roadCanvas.getBoundingClientRect();
   roadW = Math.max(1, rect.width); roadH = Math.max(1, rect.height);
@@ -1532,561 +1635,521 @@ function resizeRoad(){
   if (roadCanvas.width !== w || roadCanvas.height !== h){
     roadCanvas.width = w; roadCanvas.height = h;
   }
+  var P = roadH / dotRows;
+  var cols = Math.max(8, Math.ceil(roadW / P));
+  var key = [w, h, cols, P.toFixed(4)].join('x');
+  if (key === vfdBgKey){ dotPitch = P; dotCols = cols; return; }
+  vfdBgKey = key;
+  dotPitch = P;
+  dotCols = cols;
+
+  vfdGridCv = document.createElement('canvas');
+  vfdGridCv.width = cols * VFD_SUB; vfdGridCv.height = dotRows * VFD_SUB;
+  vfdGctx = vfdGridCv.getContext('2d', { willReadFrequently: true });
+
+  vfdBgCv = document.createElement('canvas');
+  vfdBgCv.width = w; vfdBgCv.height = h;
+  buildVfdBackground(vfdBgCv.getContext('2d'), w, h, P, cols, dotRows, roadDpr);
+
+  vfdSprites = buildVfdSprites(P, roadDpr);
+  vfdRidgeShift = 0;
 }
 
-/* --- 배경: 스카이라인 --- */
-function drawSkyline(ctx, W, H, baseY, shift, o){
-  var cell = o.cell, gap = o.gap, period = cell + gap;
+/* ---- 도트 찍기 ---- */
+function vfdPut(ctx, col, row, kind, alpha){
+  if (col < 0 || col >= dotCols || row < 0 || row >= dotRows) return;
+  var sp = vfdSprites[kind];
+  var sz = sp.size / roadDpr;
+  var cx = (col + 0.5) * dotPitch, cy = (row + 0.5) * dotPitch;
+  if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
+  ctx.drawImage(sp.canvas, cx - sz / 2, cy - sz / 2, sz, sz);
+  if (alpha !== undefined && alpha < 1) ctx.globalAlpha = 1;
+}
+
+/* ---- 배경 레이어: 계단식 산 능선 (도트 라인) ---- */
+function vfdNoise(x){
+  var i = Math.floor(x), f = x - i;
+  var a = hash(i * 1.31 + 2.4), b = hash((i + 1) * 1.31 + 2.4);
+  var u = f * f * (3 - 2 * f);
+  return a + (b - a) * u;
+}
+function drawVfdMountains(ctx, baseRow, scrollCols){
+  var amp1 = vfdNoise(scrollCols * 0.08 / 7.0 + 0.7);
+  for (var c = 0; c < dotCols; c++){
+    var wc = c - scrollCols * 0.08;
+    var n = vfdNoise(wc / 7.2 + 0.7) * 0.62 + vfdNoise(wc / 3.1 + 11.3) * 0.38;
+    var row = baseRow - 1 - Math.round(n * 7.6);     // baseRow-1 위쪽으로 0..8행
+    vfdPut(ctx, c, row, 'mid', 0.82);
+    // 능선 안쪽 가끔 두 번째 도트 (두께감)
+    if (vfdNoise(wc / 1.9 + 31.0) > 0.62) vfdPut(ctx, c, row + 1, 'dim', 0.55);
+  }
+}
+
+/* ---- 배경 레이어: 스카이라인 (도트 외곽선 + 창문 도트) ---- */
+function drawVfdSkyline(ctx, baseRow, scrollCols){
+  var cell = Math.max(8, Math.round(dotRows * 0.34));
+  var gap = 2;
+  var period = cell + gap;
+  var shift = scrollCols * 0.26;
   var startK = Math.floor(shift / period) - 1;
-  var endK = Math.ceil((shift + W) / period) + 1;
+  var endK = Math.ceil((shift + dotCols) / period) + 1;
   for (var k = startK; k <= endK; k++){
-    var hRand = hash(k * 1.37 + o.seed);
-    var wRand = hash(k * 2.71 + o.seed + 5.3);
-    var bh = lerp(o.minH, o.maxH, hRand * 0.7 + wRand * 0.3);
-    var bw = cell * lerp(0.74, 1.0, wRand);
-    var x = k * period - shift + (cell - bw) * 0.5;
-    ctx.globalAlpha = o.alpha;
-    ctx.fillStyle = o.color;
-    ctx.fillRect(x, baseY - bh, bw, bh);
-    if (hash(k + 9.2 + o.seed) > 0.6){
-      ctx.fillRect(x + bw * 0.28, baseY - bh - H * 0.028, Math.max(2, bw * 0.14), H * 0.03);
+    var hr = hash(k * 1.37 + 21.3), wr = hash(k * 2.71 + 5.9);
+    var bh = Math.round(3 + hr * 6.5);                 // 3..10행 높이
+    var bw = Math.max(5, Math.round(cell * (0.62 + 0.34 * wr)));
+    var x0 = Math.round(k * period - shift + (cell - bw) * 0.5);
+    var top = baseRow - 1 - bh;
+    var c, r2;
+    // 상단 외곽선
+    for (c = 0; c < bw; c += 1){
+      if (c === 0 || c === bw - 1 || c % 2 === 0) vfdPut(ctx, x0 + c, top, 'dim', 0.9);
     }
-    // 창문
-    var ws = Math.max(1.4, o.winSize);
-    if (o.win){
-      var cols = Math.max(2, Math.floor((bw - ws * 2) / (ws * 2.3)));
-      var rows = Math.max(2, Math.floor((bh - ws * 3) / (ws * 2.5)));
-      var gx0 = x + (bw - (cols * ws * 2.3 - ws * 1.3)) / 2;
-      var gy0 = baseY - bh + ws * 1.7;
-      for (var rr = 0; rr < rows; rr++){
-        for (var cc = 0; cc < cols; cc++){
-          var lv = hash(k * 13.7 + rr * 3.3 + cc * 7.1 + o.seed);
-          if (lv > o.density) continue;
-          var cool = (o.coolWin && hash(k + rr * 9.1 + cc * 4.7 + 3.3) > 0.84);
-          ctx.fillStyle = cool ? o.coolWin : o.win;
-          ctx.fillRect(gx0 + cc * ws * 2.3, gy0 + rr * ws * 2.5, ws, ws * 1.25);
+    // 좌우 외벽 (한 줄 건너 점선)
+    for (r2 = top + 2; r2 < baseRow; r2 += 2){
+      vfdPut(ctx, x0, r2, 'dim', 0.8);
+      vfdPut(ctx, x0 + bw - 1, r2, 'dim', 0.8);
+    }
+    // 창문 도트
+    for (r2 = top + 2; r2 < baseRow - 1; r2 += 2){
+      for (c = 2; c < bw - 1; c += 2){
+        var hv = hash(k * 13.7 + r2 * 3.3 + c * 7.1 + 5.5);
+        if (hv < 0.24) vfdPut(ctx, x0 + c, r2, 'mid', 0.75);
+        else if (hv > 0.93) vfdPut(ctx, x0 + c, r2, 'cool', 0.85);
+      }
+    }
+  }
+}
+
+/* ---- 배경 레이어: 가로등 (도트 기둥 + 발광 헤드) ---- */
+function drawVfdLamps(ctx, baseRow, scrollCols){
+  var spacing = 32;                                    // 도트 열 간격
+  var shift = scrollCols * 0.55;
+  var startK = Math.floor(shift / spacing) - 1;
+  var endK = Math.ceil((shift + dotCols) / spacing) + 1;
+  for (var k = startK; k <= endK; k++){
+    var x = Math.round(k * spacing - shift + 11);
+    if (x < 1 || x > dotCols - 4) continue;
+    var poleTop = baseRow - 1 - 11;
+    var r;
+    for (r = baseRow - 1; r >= poleTop; r--) vfdPut(ctx, x, r, 'dim', 0.92);
+    vfdPut(ctx, x + 1, poleTop, 'dim', 0.92);
+    vfdPut(ctx, x + 2, poleTop, 'dim', 0.92);
+    // 후광 + 헤드
+    var gx = (x + 2 + 0.5) * dotPitch, gy = (poleTop + 0.5) * dotPitch;
+    var gs = vfdSprites.glow.size / roadDpr;
+    ctx.drawImage(vfdSprites.glow.canvas, gx - gs / 2, gy - gs / 2, gs, gs);
+    vfdPut(ctx, x + 2, poleTop, 'hot', 1);
+  }
+}
+
+/* ---- 배경 레이어: 지평선 · 도로 차선 (도트 점선) ---- */
+function drawVfdLanes(ctx, baseRow, scrollCols, speedKmh, groundRow, t){
+  var c, r;
+  // 지평선 (인도 경계) — 은은한 점선
+  var hoff = Math.floor(scrollCols * 0.85);
+  for (c = 0; c < dotCols; c++){
+    if (((c + hoff) % 2 + 2) % 2 === 0) vfdPut(ctx, c, baseRow, 'dim', 0.85);
+  }
+  // 중간 차선 (은은, 0.82x 패럴랙스)
+  var midRow = Math.round((baseRow + groundRow) / 2);
+  var mPer = 11, mDash = 4;
+  var moff = Math.floor(scrollCols * 0.82);
+  for (c = 0; c < dotCols; c++){
+    var mi = ((c + moff) % mPer + mPer) % mPer;
+    if (mi < mDash) vfdPut(ctx, c, midRow, 'dim', 0.95);
+  }
+  // 말이 달리는 지면 차선 (밝은 점선, 1.0x)
+  var gPer = 7, gDash = 4;
+  var goff = Math.floor(scrollCols);
+  for (c = 0; c < dotCols; c++){
+    var gi = ((c + goff) % gPer + gPer) % gPer;
+    if (gi < gDash) vfdPut(ctx, c, groundRow, 'hot', 0.86);
+    else if (gi === gDash) vfdPut(ctx, c, groundRow, 'dim', 0.6);
+  }
+  // 속도감 스트릭 (고속에서 노면 위를 스치는 은은한 도트)
+  if (speedKmh > 24){
+    var rows = [midRow - 2, midRow + 2, groundRow - 3];
+    for (var s = 0; s < 3; s++){
+      var rr = rows[s];
+      if (rr <= baseRow || rr >= dotRows - 1) continue;
+      var sp = 26 + s * 9;
+      var head = Math.floor((sceneScroll * (1.05 + s * 0.1) / dotPitch) + s * 37) % sp;
+      for (var k = 0; k < 3; k++){
+        var cc = ((dotCols - 1) - ((head + k) % sp) + dotCols) % dotCols;
+        if (hash(s * 7.3 + Math.floor((sceneScroll / dotPitch) / sp) * 3.1 + k) > 0.35){
+          vfdPut(ctx, cc, rr, 'dim', 0.55 - k * 0.14);
         }
       }
     }
-    ctx.globalAlpha = 1;
   }
 }
 
-/* --- 배경: 가로등 --- */
-function drawStreetLamps(ctx, W, H, roadY, shift){
-  var spacing = Math.max(130, H * 1.06);
-  var poleH = H * 0.44;
-  var startK = Math.floor(shift / spacing) - 1;
-  var endK = Math.ceil((shift + W) / spacing) + 1;
-  for (var k = startK; k <= endK; k++){
-    var x = k * spacing - shift + spacing * 0.22;
-    var baseY = roadY + 1;
-    ctx.strokeStyle = '#0a0e17';
-    ctx.lineWidth = Math.max(2, H * 0.014);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x, baseY);
-    ctx.lineTo(x, baseY - poleH);
-    ctx.quadraticCurveTo(x, baseY - poleH - H * 0.05, x + H * 0.10, baseY - poleH - H * 0.055);
-    ctx.stroke();
-    var lx = x + H * 0.10, ly = baseY - poleH - H * 0.045;
-    var g = ctx.createRadialGradient(lx, ly, 0, lx, ly, H * 0.20);
-    g.addColorStop(0, 'rgba(255,214,140,0.55)');
-    g.addColorStop(0.35, 'rgba(255,190,100,0.18)');
-    g.addColorStop(1, 'rgba(255,180,90,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(lx, ly, H * 0.20, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffe4ab';
-    ctx.beginPath(); ctx.ellipse(lx, ly, H * 0.024, H * 0.013, 0, 0, Math.PI * 2); ctx.fill();
-  }
-}
+/* =========================================================
+   말 실루엣 (관절 기반 베지어) — 저해상도 그리드에 래스터화
+   원점 = 지면, +x 앞쪽, -y 위쪽
+   ========================================================= */
 
-/* --- 도로 + 패럴랙스 --- */
-function drawRoad(now, dt, speedKmh){
-  var W = roadW, H = roadH;
-  if (W < 4 || H < 4) return;
-  var ctx = rctx;
-  ctx.setTransform(roadDpr, 0, 0, roadDpr, 0, 0);
-  var t = now / 1000;
-
-  if (speedKmh > 0.5) sceneScroll += speedKmh * H * 0.0115 * dt;
-  var scroll = sceneScroll;
-
-  var roadTop = Math.round(H * 0.66);
-  var curbH = Math.max(3, H * 0.055);
-  var roadY = roadTop + curbH;
-  var laneY = roadY + (H - roadY) * 0.56;
-
-  // 하늘
-  var sky = ctx.createLinearGradient(0, 0, 0, roadTop);
-  sky.addColorStop(0, '#070d20');
-  sky.addColorStop(0.55, '#122044');
-  sky.addColorStop(0.86, '#3a2f5a');
-  sky.addColorStop(1, '#6a4058');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, roadTop + 1);
-
-  // 달
-  var mx = W * 0.82, my = H * 0.19, mr = Math.max(5, H * 0.05);
-  var mg = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 4.4);
-  mg.addColorStop(0, 'rgba(255,240,210,0.30)');
-  mg.addColorStop(1, 'rgba(255,240,210,0)');
-  ctx.fillStyle = mg;
-  ctx.beginPath(); ctx.arc(mx, my, mr * 4.4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f7edd4';
-  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(205,190,155,0.38)';
-  ctx.beginPath(); ctx.arc(mx - mr * 0.3, my + mr * 0.22, mr * 0.22, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(mx + mr * 0.32, my - mr * 0.24, mr * 0.15, 0, Math.PI * 2); ctx.fill();
-
-  // 별
-  for (var i = 0; i < 20; i++){
-    var sx = hash(i * 3.1 + 0.7) * W;
-    var sy = hash(i * 5.7 + 2.2) * roadTop * 0.62;
-    ctx.globalAlpha = 0.22 + hash(i + 3.3) * 0.5 * (0.72 + 0.28 * Math.sin(t * 1.4 + i));
-    ctx.fillStyle = '#dce6ff';
-    ctx.beginPath(); ctx.arc(sx, sy, 0.5 + hash(i + 9.4) * 0.85, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  // 먼 스카이라인 (0.10x)
-  drawSkyline(ctx, W, H, roadTop + 1, scroll * 0.10, {
-    cell: H * 0.26, gap: H * 0.04, minH: H * 0.15, maxH: H * 0.38,
-    color: '#1a2749', win: 'rgba(255,205,130,0.26)', winSize: 1.1, density: 0.34, seed: 11.3, alpha: 0.95
-  });
-  // 중간 빌딩 (0.28x)
-  drawSkyline(ctx, W, H, roadTop + 1, scroll * 0.28, {
-    cell: H * 0.42, gap: H * 0.05, minH: H * 0.22, maxH: H * 0.56,
-    color: '#0e1830', win: 'rgba(255,198,110,0.78)', coolWin: 'rgba(125,205,255,0.66)',
-    winSize: Math.max(1.8, H * 0.012), density: 0.42, seed: 47.2, alpha: 1
-  });
-
-  // 수평선 안개
-  var hz = ctx.createLinearGradient(0, roadTop - H * 0.18, 0, roadTop + 2);
-  hz.addColorStop(0, 'rgba(255,150,100,0)');
-  hz.addColorStop(1, 'rgba(255,150,100,0.10)');
-  ctx.fillStyle = hz;
-  ctx.fillRect(0, roadTop - H * 0.18, W, H * 0.18 + 2);
-
-  // 가로등 (0.55x)
-  drawStreetLamps(ctx, W, H, roadY, scroll * 0.55);
-
-  // 인도
-  var sw = ctx.createLinearGradient(0, roadTop, 0, roadY);
-  sw.addColorStop(0, '#2f3440'); sw.addColorStop(1, '#191c24');
-  ctx.fillStyle = sw; ctx.fillRect(0, roadTop, W, curbH);
-  var tile = Math.max(18, H * 0.24);
-  var offTile = (scroll * 0.85) % tile;
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
-  for (var x = -offTile; x < W; x += tile) ctx.fillRect(x, roadTop + 1, 1.5, curbH - 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, roadY - 1.5, W, 1.5);
-  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, roadY, W, 2);
-
-  // 아스팔트
-  var rd = ctx.createLinearGradient(0, roadY, 0, H);
-  rd.addColorStop(0, '#2b2f38'); rd.addColorStop(0.5, '#1d2027'); rd.addColorStop(1, '#101216');
-  ctx.fillStyle = rd; ctx.fillRect(0, roadY, W, H - roadY);
-
-  // 차선 점선 (1.0x)
-  var dashLen = Math.max(26, H * 0.30), dashGap = Math.max(20, H * 0.24);
-  var laneH = Math.max(3, H * 0.036);
-  var period = dashLen + dashGap;
-  var laneOff = scroll % period;
-  ctx.fillStyle = 'rgba(240,236,214,0.92)';
-  for (var lx = -laneOff; lx < W + dashLen; lx += period){
-    roundRect(ctx, lx, laneY - laneH / 2, dashLen, laneH, laneH / 2);
-    ctx.fill();
-  }
-
-  // 노면 속도감 스트릭 (1.15x)
-  if (speedKmh > 20){
-    var stH = Math.max(1, H * 0.008);
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    var sc2 = (scroll * 1.18) % 240;
-    for (var si = 0; si < 6; si++){
-      var yy = roadY + (H - roadY) * (0.14 + hash(si + 4.2) * 0.72);
-      var xx = W - ((sc2 + si * 137) % (W + 260)) + 60;
-      ctx.fillRect(xx, yy, 100 + hash(si + 0.7) * 140, stH);
-    }
-  }
-
-  // ---- 말 ----
-  drawHorseScene(ctx, W, H, roadY, t, dt, speedKmh);
-}
-
-/* --- 말 그리기 --- */
-var COAT = '#f3efe6', OUTLINE = '#30343f', FAR_COAT = '#b9bfcc', FAR_LINE = '#272b35';
-
-function computeLeg(d, bob){
-  var swing = d.A * Math.cos(d.q) * d.amp;
-  var flex = d.bend * Math.pow(Math.max(0, -Math.sin(d.q)), 1.3) * d.amp;
-  var a1 = d.base + swing;
-  var a2 = a1 - flex * 0.95;
-  var a3 = a2 - flex * 0.5 + 0.04;
-  var p0 = { x: d.px, y: d.py + bob };
-  var p1 = { x: p0.x + d.L[0] * Math.sin(a1), y: p0.y + d.L[0] * Math.cos(a1) };
-  var p2 = { x: p1.x + d.L[1] * Math.sin(a2), y: p1.y + d.L[1] * Math.cos(a2) };
-  var p3 = { x: p2.x + d.L[2] * Math.sin(a3), y: p2.y + d.L[2] * Math.cos(a3) };
-  return { pts: [p0, p1, p2, p3], w: d.w, far: d.far, dir: a3 };
-}
-
-function drawHoof(ctx, p2, p3, far){
-  var dx = p3.x - p2.x, dy = p3.y - p2.y;
-  var len = Math.hypot(dx, dy) || 1;
-  dx /= len; dy /= len;
-  var nx = -dy, ny = dx;
-  var hw1 = 3.2, hw2 = 4.3, hlen = 4.8;
-  ctx.beginPath();
-  ctx.moveTo(p3.x - dx * 0.8 + nx * hw1, p3.y - dy * 0.8 + ny * hw1);
-  ctx.lineTo(p3.x - dx * 0.8 - nx * hw1, p3.y - dy * 0.8 - ny * hw1);
-  ctx.lineTo(p3.x + dx * hlen - nx * hw2, p3.y + dy * hlen - ny * hw2);
-  ctx.lineTo(p3.x + dx * hlen + nx * hw2, p3.y + dy * hlen + ny * hw2);
-  ctx.closePath();
-  ctx.fillStyle = far ? '#191c22' : '#272a31';
-  ctx.fill();
-  ctx.lineWidth = 1.6;
-  ctx.strokeStyle = far ? '#101217' : '#1a1c22';
-  ctx.stroke();
-}
-
-function drawLeg(ctx, l){
-  var pts = l.pts, p0 = pts[0], p1 = pts[1], p2 = pts[2], p3 = pts[3];
-  var far = l.far;
-  var coat = far ? FAR_COAT : COAT;
-  var line = far ? FAR_LINE : OUTLINE;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // 외곽선 패스
-  ctx.strokeStyle = line;
-  ctx.lineWidth = l.w[0] + 2.6;
-  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-  ctx.lineWidth = l.w[1] + 2.4;
-  ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-  ctx.lineWidth = l.w[2] + 2.2;
-  ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
-  drawHoof(ctx, p2, p3, far);
-
-  // 털 색 패스
-  ctx.strokeStyle = coat;
-  ctx.lineWidth = l.w[0];
-  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-  ctx.lineWidth = l.w[1];
-  ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-  ctx.lineWidth = l.w[2];
-  ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
-
-  // 관절
-  ctx.fillStyle = coat;
-  ctx.beginPath(); ctx.arc(p1.x, p1.y, l.w[0] * 0.50, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(p2.x, p2.y, l.w[1] * 0.52, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawTaperedStrand(ctx, x0, y0, cx, cy, x1, y1, w0, w1, color){
-  var N = 10, i, t, mt, x, y, dx, dy, len, nx, ny, w;
+function vfdRibbon(g, x0, y0, c1x, c1y, c2x, c2y, x1, y1, w0, w1){
+  var N = 10, i, tt, mt;
   var left = [], right = [];
   for (i = 0; i <= N; i++){
-    t = i / N; mt = 1 - t;
-    x = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
-    y = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
-    dx = 2 * mt * (cx - x0) + 2 * t * (x1 - cx);
-    dy = 2 * mt * (cy - y0) + 2 * t * (y1 - cy);
-    len = Math.hypot(dx, dy) || 1;
-    nx = -dy / len; ny = dx / len;
-    w = w0 + (w1 - w0) * t;
-    left.push([x + nx * w / 2, y + ny * w / 2]);
-    right.push([x - nx * w / 2, y - ny * w / 2]);
+    tt = i / N; mt = 1 - tt;
+    var x = mt*mt*mt*x0 + 3*mt*mt*tt*c1x + 3*mt*tt*tt*c2x + tt*tt*tt*x1;
+    var y = mt*mt*mt*y0 + 3*mt*mt*tt*c1y + 3*mt*tt*tt*c2y + tt*tt*tt*y1;
+    var dx = 3*mt*mt*(c1x - x0) + 6*mt*tt*(c2x - c1x) + 3*tt*tt*(x1 - c2x);
+    var dy = 3*mt*mt*(c1y - y0) + 6*mt*tt*(c2y - c1y) + 3*tt*tt*(y1 - c2y);
+    var len = Math.hypot(dx, dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    var w = (w0 + (w1 - w0) * tt) * 0.5;
+    left.push([x + nx * w, y + ny * w]);
+    right.push([x - nx * w, y - ny * w]);
   }
-  ctx.beginPath();
-  ctx.moveTo(left[0][0], left[0][1]);
-  for (i = 1; i <= N; i++) ctx.lineTo(left[i][0], left[i][1]);
-  for (i = N; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
+  g.beginPath();
+  g.moveTo(left[0][0], left[0][1]);
+  for (i = 1; i <= N; i++) g.lineTo(left[i][0], left[i][1]);
+  for (i = N; i >= 0; i--) g.lineTo(right[i][0], right[i][1]);
+  g.closePath();
+  g.fill();
 }
 
-function drawTail(ctx, p, amp, t){
-  var bx = -39, by = -80;
-  var theta = lerp(1.95, 2.88, amp)
-            + Math.sin(t * 1.8) * 0.09 * (1 - amp)
-            + Math.sin(p * 2 + 0.4) * 0.10 * amp;
-  var wave = Math.sin(t * 2.4) * 2.0 * (1 - amp) + Math.sin(p * 2 + 1.0) * 3.4 * amp;
-  var cols = ['#3b404d', '#2c303a', '#353a47', '#272b35'];
-  for (var i = 0; i < 7; i++){
-    var f = (i - 3) / 3;
-    var th = theta + f * 0.17 + Math.sin(t * 2.2 + i * 0.8) * 0.03;
-    var L = 49 * (1 - Math.abs(f) * 0.18);
-    var dirx = Math.cos(th), diry = Math.sin(th);
-    var rootx = bx + f * 1.6, rooty = by + Math.abs(f) * 1.3;
-    var perpx = -diry, perpy = dirx;
-    var c1x = rootx + dirx * L * 0.44 + perpx * (wave + f * 3.2) * 0.55;
-    var c1y = rooty + diry * L * 0.44 + perpy * (wave + f * 3.2) * 0.55;
-    var tipx = rootx + dirx * L;
-    var tipy = rooty + diry * L + (1 - amp) * 5;
-    if (i === 0){
-      drawTaperedStrand(ctx, rootx, rooty, c1x, c1y, rootx + (tipx - rootx) * 0.9, rooty + (tipy - rooty) * 0.9, 1.8, 0.2, 'rgba(135,145,165,0.55)');
-    } else {
-      drawTaperedStrand(ctx, rootx, rooty, c1x, c1y, tipx, tipy, 5.3 - Math.abs(f) * 1.4, 0.3, cols[i % cols.length]);
+function vfdLimbPath(g, pts, widths){
+  var n = pts.length, i;
+  var segN = [];
+  for (i = 0; i < n - 1; i++){
+    var dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+    var l = Math.hypot(dx, dy) || 1;
+    segN.push({ x: -dy / l, y: dx / l });
+  }
+  function side(sign){
+    var out = [], j, w, qa, qb, mm;
+    for (j = 0; j < n; j++){
+      w = widths[j] * 0.5;
+      if (j === 0){
+        out.push({ a: null, m: { x: pts[0].x + segN[0].x * sign * w, y: pts[0].y + segN[0].y * sign * w }, b: null });
+      } else if (j === n - 1){
+        out.push({ a: null, m: { x: pts[j].x + segN[n - 2].x * sign * w, y: pts[j].y + segN[n - 2].y * sign * w }, b: null });
+      } else {
+        var a = segN[j - 1], b2 = segN[j];
+        var mx = a.x + b2.x, my = a.y + b2.y;
+        var ml = Math.hypot(mx, my);
+        qa = { x: pts[j].x + a.x * sign * w, y: pts[j].y + a.y * sign * w };
+        qb = { x: pts[j].x + b2.x * sign * w, y: pts[j].y + b2.y * sign * w };
+        if (ml < 0.05){ mm = qa; }
+        else {
+          mx /= ml; my /= ml;
+          var cosH = Math.max(0.45, a.x * mx + a.y * my);
+          var mlen = Math.min(1.7, 1 / cosH);
+          mm = { x: pts[j].x + mx * sign * w * mlen, y: pts[j].y + my * sign * w * mlen };
+        }
+        out.push({ a: qa, m: mm, b: qb });
+      }
     }
+    return out;
   }
-  ctx.fillStyle = '#373c48';
-  ctx.beginPath(); ctx.ellipse(bx + 0.5, by, 4.4, 3.0, -0.5, 0, Math.PI * 2); ctx.fill();
+  var L = side(1), R = side(-1);
+  g.beginPath();
+  g.moveTo(L[0].m.x, L[0].m.y);
+  for (i = 1; i < n - 1; i++){
+    g.lineTo(L[i].a.x, L[i].a.y);
+    g.quadraticCurveTo(L[i].m.x, L[i].m.y, L[i].b.x, L[i].b.y);
+  }
+  g.lineTo(L[n - 1].m.x, L[n - 1].m.y);
+  g.lineTo(R[n - 1].m.x, R[n - 1].m.y);
+  for (i = n - 2; i >= 1; i--){
+    g.lineTo(R[i].b.x, R[i].b.y);
+    g.quadraticCurveTo(R[i].m.x, R[i].m.y, R[i].a.x, R[i].a.y);
+  }
+  g.lineTo(R[0].m.x, R[0].m.y);
+  g.closePath();
 }
 
-function drawSaddle(ctx){
-  ctx.beginPath();
-  ctx.moveTo(-13, -90);
-  ctx.quadraticCurveTo(3, -93, 18, -89);
-  ctx.quadraticCurveTo(21, -80, 16, -71);
-  ctx.quadraticCurveTo(2, -67, -10, -71);
-  ctx.quadraticCurveTo(-15, -80, -13, -90);
-  ctx.closePath();
-  ctx.fillStyle = '#bf3a2b';
-  ctx.fill();
-  ctx.lineWidth = 1.8; ctx.strokeStyle = '#6c1a12'; ctx.stroke();
-  // 금색 테두리
-  ctx.strokeStyle = '#f0c24b'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-10, -73.5); ctx.quadraticCurveTo(2, -70, 16, -73.5); ctx.stroke();
-  // 안장 고정끈
-  ctx.strokeStyle = '#4a2a1f'; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.moveTo(2, -68); ctx.quadraticCurveTo(4, -60, 6, -54); ctx.stroke();
+function vfdHoofInfo(pts, wCoronet){
+  var a = pts[pts.length - 2], b = pts[pts.length - 1];
+  var dx = b.x - a.x, dy = b.y - a.y;
+  var l = Math.hypot(dx, dy) || 1;
+  dx /= l; dy /= l;
+  var hx = dx * 0.70, hy = dy * 0.70 + 0.30;
+  var hl = Math.hypot(hx, hy) || 1;
+  hx /= hl; hy /= hl;
+  var hlen = 6.4;
+  return {
+    hx: hx, hy: hy, hlen: hlen,
+    tip: { x: b.x + hx * hlen, y: b.y + hy * hlen },
+    wTop: wCoronet, wBot: wCoronet + 2.2
+  };
 }
 
-function drawBodyShape(ctx){
-  ctx.beginPath();
-  ctx.moveTo(-40, -78);
-  ctx.bezierCurveTo(-42, -88, -28, -92, -12, -90);
-  ctx.bezierCurveTo(4, -88, 22, -90, 32, -86);
-  ctx.bezierCurveTo(42, -82, 44, -68, 38, -60);
-  ctx.bezierCurveTo(30, -52, 12, -52, -2, -56);
-  ctx.bezierCurveTo(-16, -59, -30, -58, -36, -64);
-  ctx.bezierCurveTo(-42, -68, -42, -72, -40, -78);
-  ctx.closePath();
+function vfdDrawHoof(g, b, h){
+  var nx = -h.hy, ny = h.hx;
+  var tw = h.wTop * 0.55, bw = h.wBot * 0.55;
+  var ex = b.x + h.hx * h.hlen, ey = b.y + h.hy * h.hlen;
+  g.beginPath();
+  g.moveTo(b.x + nx * tw, b.y + ny * tw);
+  g.lineTo(ex + nx * bw, ey + ny * bw);
+  g.quadraticCurveTo(ex + h.hx * 1.5, ey + h.hy * 1.5, ex - nx * bw, ey - ny * bw);
+  g.lineTo(b.x - nx * tw, b.y - ny * tw);
+  g.closePath();
+  g.fill();
 }
 
-function drawNeckHead(ctx, p, amp, t){
-  // 목
-  var B = { x: 22, y: -84 };
-  var neckAng = -1.16 + Math.sin(p + 0.5) * 0.24 * amp + Math.sin(t * 1.25) * 0.035 * (1 - amp);
-  var NL = 43;
-  var T = { x: B.x + Math.cos(neckAng) * NL, y: B.y + Math.sin(neckAng) * NL };
-  var ux = Math.cos(neckAng), uy = Math.sin(neckAng);
-  var vx = -uy, vy = ux;   // 목 앞쪽(가슴 쪽)
+function vfdBuildForeLeg(root, q, amp, base){
+  var cq = Math.cos(q);
+  var Sf = Math.max(0, cq) * amp, Sb = Math.max(0, -cq) * amp;
+  var fold = Math.pow(Math.max(0, -Math.sin(q)), 1.25) * 1.02 * amp;
+  var a1 = base + 0.90 * Sf - 0.66 * Sb;
+  var a2 = a1 - 1.34 * fold;
+  var a3 = a2 + 0.30 - 0.55 * fold;
+  var L = [37.0, 21.0, 8.0];
+  var angs = [a1, a2, a3];
+  var pts = [root], i;
+  for (i = 0; i < 3; i++){
+    pts.push({ x: pts[i].x + L[i] * Math.sin(angs[i]), y: pts[i].y + L[i] * Math.cos(angs[i]) });
+  }
+  var w = [17.0, 9.0, 6.4, 5.9];
+  var hoof = vfdHoofInfo(pts, w[3]);
+  return { pts: pts, w: w, hoof: hoof };
+}
 
-  var baseBack = { x: B.x - vx * 13, y: B.y - vy * 13 };
-  var topBack  = { x: T.x - vx * 8.5, y: T.y - vy * 8.5 };
-  var topFront = { x: T.x + vx * 7.5, y: T.y + vy * 7.5 };
-  var baseFront = { x: B.x + vx * 17, y: B.y + vy * 18 };
-  var midCrest = { x: (B.x + T.x) / 2 - vx * 16, y: (B.y + T.y) / 2 - vy * 16 };
-  var midThroat = { x: (B.x + T.x) / 2 + vx * 13, y: (B.y + T.y) / 2 + vy * 13 };
+function vfdBuildHindLeg(root, q, amp, base){
+  var cq = Math.cos(q);
+  var Sf = Math.max(0, cq) * amp, Sb = Math.max(0, -cq) * amp;
+  var fold = Math.pow(Math.max(0, -Math.sin(q)), 1.25) * 0.95 * amp;
+  var a1 = base + 0.34 * Sf - 0.46 * Sb;
+  var a2 = -0.55 + 0.22 * Sf - 0.60 * Sb + 0.25 * fold;
+  var a3 = a2 + 0.58 + 1.22 * fold;
+  var a4 = a3 + 0.30 - 0.45 * fold;
+  var L = [21.0, 24.0, 21.0, 7.5];
+  var angs = [a1, a2, a3, a4];
+  var pts = [root], i;
+  for (i = 0; i < 4; i++){
+    pts.push({ x: pts[i].x + L[i] * Math.sin(angs[i]), y: pts[i].y + L[i] * Math.cos(angs[i]) });
+  }
+  var w = [21.0, 13.5, 9.0, 7.0, 6.4];
+  var hoof = vfdHoofInfo(pts, w[4]);
+  return { pts: pts, w: w, hoof: hoof };
+}
 
-  var ng = ctx.createLinearGradient(topBack.x, topBack.y, baseFront.x, baseFront.y);
-  ng.addColorStop(0, '#ffffff');
-  ng.addColorStop(0.5, '#f1ede4');
-  ng.addColorStop(1, '#cfd3db');
-  ctx.fillStyle = ng;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(baseBack.x, baseBack.y);
-  ctx.quadraticCurveTo(midCrest.x, midCrest.y, topBack.x, topBack.y);
-  ctx.lineTo(topFront.x, topFront.y);
-  ctx.quadraticCurveTo(midThroat.x, midThroat.y, baseFront.x, baseFront.y);
-  ctx.quadraticCurveTo(B.x + vx * 20, B.y + vy * 26, B.x - vx * 2, B.y - vy * 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+function vfdDrawLeg(g, leg){
+  vfdLimbPath(g, leg.pts, leg.w);
+  g.fill();
+  vfdDrawHoof(g, leg.pts[leg.pts.length - 1], leg.hoof);
+}
 
-  // 머리
-  var headAng = neckAng + 1.62 + Math.sin(p + 1.0) * 0.10 * amp + Math.sin(t * 1.25) * 0.04 * (1 - amp);
-  ctx.save();
-  ctx.translate(T.x, T.y);
-  ctx.rotate(headAng);
+function vfdBodyPath(g){
+  g.beginPath();
+  g.moveTo(24, -96);                                         // 기갑 (목 밑동)
+  g.bezierCurveTo(16, -93.5, 8, -89.6, 0, -89.2);            // 살짝 꺼진 등
+  g.bezierCurveTo(-10, -89.2, -18, -94.5, -28, -94.5);       // 허리 → 둥근 엉덩이 위
+  g.bezierCurveTo(-40, -94.5, -51, -88, -51, -78);           // 둥근 엉덩이
+  g.bezierCurveTo(-51, -70, -47, -62, -41, -58);             // 볼기/허벅지
+  g.bezierCurveTo(-33, -53.2, -20, -51.4, -6, -52.4);        // 배 뒤쪽
+  g.bezierCurveTo(6, -53.4, 18, -53.4, 27, -56);             // 배
+  g.bezierCurveTo(36, -58.6, 43, -64, 45.5, -71);            // 깊은 가슴
+  g.bezierCurveTo(47, -77, 46, -85, 40, -91);                // 앞가슴
+  g.bezierCurveTo(36, -94, 30, -96, 24, -96);                // 어깨 → 기갑
+  g.closePath();
+}
 
-  // 귀 (머리 뒤)
-  var earFlick = (amp < 0.3) ? Math.max(0, Math.sin(t * 0.7) - 0.86) * 0.9 * Math.sin(t * 9) : 0;
-  ctx.save();
-  ctx.translate(-1, -7);
-  ctx.rotate(earFlick);
-  ctx.fillStyle = '#f4f0e8'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-6, -12); ctx.lineTo(2, -1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(2.5, -1); ctx.lineTo(2, -13.5); ctx.lineTo(8.5, -2.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e9b5ae';
-  ctx.beginPath(); ctx.moveTo(-2.4, -2); ctx.lineTo(-4.2, -9); ctx.lineTo(0.4, -3); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(3.4, -3); ctx.lineTo(3.4, -10.5); ctx.lineTo(6.6, -3.6); ctx.closePath(); ctx.fill();
-  ctx.restore();
+function vfdEarPath(g, bx, by, tx, ty, w){
+  var dx = tx - bx, dy = ty - by;
+  var l = Math.hypot(dx, dy) || 1;
+  var nx = -dy / l, ny = dx / l;
+  g.beginPath();
+  g.moveTo(bx + nx * w * 0.5, by + ny * w * 0.5);
+  g.quadraticCurveTo(tx + nx * w * 0.10 + dx * 0.12, ty + ny * w * 0.10 + dy * 0.12, tx, ty);
+  g.quadraticCurveTo(tx - nx * w * 0.10 + dx * 0.12, ty - ny * w * 0.10 + dy * 0.12, bx - nx * w * 0.5, by - ny * w * 0.5);
+  g.closePath();
+  g.fill();
+}
 
+function vfdHeadPath(g){
+  g.beginPath();
+  g.moveTo(-2.0, -5.5);                                          // 고돌 뒤 (귀 밑)
+  g.quadraticCurveTo(6, -11.6, 17, -9.6);                         // 이마 둥근 돔
+  g.quadraticCurveTo(25, -8.0, 31.5, -4.5);                       // 콧등
+  g.quadraticCurveTo(38, -1.0, 38.6, 3.2);                        // 코끝 앞
+  g.quadraticCurveTo(38.6, 6.2, 35.2, 7.0);                       // 주둥이 끝
+  g.quadraticCurveTo(31.5, 7.9, 28.5, 7.0);                       // 윗입술
+  g.quadraticCurveTo(28.0, 9.2, 25.2, 9.4);                       // 아랫입술·턱
+  g.quadraticCurveTo(21.5, 9.4, 18.5, 8.6);                       // 턱 선
+  g.quadraticCurveTo(10, 11.8, 3.5, 9.6);                         // 볼(턱살)
+  g.quadraticCurveTo(-3.5, 7.0, -5.2, 1.0);                       // 목살(오목한 연결)
+  g.quadraticCurveTo(-5.6, -2.5, -2.0, -5.5);                     // 고돌로
+  g.closePath();
+}
+
+function vfdCurlWisp(g, rx, ry, th, L, curl, wv, w0, w1){
+  var dx1 = Math.cos(th), dy1 = Math.sin(th);
+  var px1 = -dy1, py1 = dx1;
+  var th2 = th + curl;
+  var dx2 = Math.cos(th2), dy2 = Math.sin(th2);
+  var px2 = -dy2, py2 = dx2;
+  var c1x = rx + dx1 * L * 0.34 + px1 * wv * 0.30;
+  var c1y = ry + dy1 * L * 0.34 + py1 * wv * 0.30;
+  var c2x = rx + dx1 * L * 0.62 + dx2 * L * 0.20 + px2 * wv * 0.92;
+  var c2y = ry + dy1 * L * 0.62 + dy2 * L * 0.20 + py2 * wv * 0.92;
+  var tx = rx + dx1 * L * 0.72 + dx2 * L * 0.28 + px2 * wv * 1.50;
+  var ty = ry + dy1 * L * 0.72 + dy2 * L * 0.28 + py2 * wv * 1.50;
+  vfdRibbon(g, rx, ry, c1x, c1y, c2x, c2y, tx, ty, w0, w1);
+}
+
+function drawManeSil(g, p, amp, t, CB, ctrl, CT, nbx, nby){
+  var N = 17, i;
+  for (i = 0; i < N; i++){
+    var u = i / (N - 1);
+    var tt = 0.10 + u * 0.88;                    // 0 = 밑동, 1 = 고돌(귀 뒤)
+    var mt = 1 - tt;
+    var rx = mt*mt*CB.x + 2*mt*tt*ctrl.x + tt*tt*CT.x + nbx * 2.4;
+    var ry = mt*mt*CB.y + 2*mt*tt*ctrl.y + tt*tt*CT.y + nby * 2.4;
+    // 길이는 비교적 고르게 → 가닥이 겹쳐 한 덩어리의 흐르는 갈기 물결
+    var L = (19 + 9 * Math.sin(tt * Math.PI)) * (0.9 + 0.76 * amp);
+    var hsh = hash(i * 3.7 + 1.3) - 0.5;
+    var thIdle = 2.52 + (tt - 0.5) * 0.26 + Math.sin(t * 3.1 + i * 0.85) * 0.10;
+    var thGal = 3.40 + hsh * 0.36 + Math.sin(p * 2 + i * 0.62) * 0.13 + Math.sin(t * 4.6 + i * 0.7) * 0.04;
+    var th = lerp(thIdle, thGal, amp);
+    var curl = hsh * 0.42 + amp * (0.20 + Math.sin(p * 2 + i * 0.5) * 0.22);
+    var wv = Math.sin(t * 3.4 + i * 0.8) * 1.7 * (1 - amp)
+           + (Math.sin(p * 2 + i * 0.72) * 5.8 + Math.sin(p * 3 + i * 1.35) * 2.6) * amp;
+    vfdCurlWisp(g, rx, ry, th, L, curl, wv, 5.4, 1.25);
+  }
+}
+
+function drawTailSil(g, tp, p, amp, t){
+  var R = tp(-46, -80);
+  var th = lerp(1.96, 3.22, amp)
+         + Math.sin(t * 1.9) * 0.07 * (1 - amp)
+         + Math.sin(p * 2 + 0.4) * 0.09 * amp;
+  // 꼬리 밑동 (도크)
+  var dx0 = Math.cos(th), dy0 = Math.sin(th);
+  vfdCurlWisp(g, R.x, R.y, th - 0.10 * amp, 16, 0.10 + 0.06 * amp, 0, amp > 0.5 ? 8.2 : 7.0, 5.0);
+  // 꼬리총 (흐느적거리는 깃털)
+  var N = 11, i;
+  var bh = Math.cos(th), bv = Math.sin(th);
+  for (i = 0; i < N; i++){
+    var f = (i / (N - 1) - 0.5) * 1.9;                 // -0.95..0.95
+    var hsh = hash(i * 5.3 + 2.1) - 0.5;
+    var a = th + f * 0.115
+          + (Math.sin(t * 2.0 + i * 0.8) * 0.05 + Math.sin(p * 2 + i * 0.5) * 0.055) * amp;
+    var L = 48 * (1 - Math.abs(f) * 0.18) + hsh * 6 * amp;
+    var wv = Math.sin(t * 2.1 + i * 0.9) * 2.0 * (1 - amp)
+           + (Math.sin(p * 2 + 1.0 + i * 0.42) * 7.0 + Math.sin(p * 3 + i * 0.9) * 2.4 + Math.sin(p * 4 + i * 1.1) * 1.4) * amp;
+    var curl = hsh * 0.30 + amp * (0.26 + Math.sin(p * 2 + i * 0.55) * 0.30) - f * 0.10;
+    // 밑동 끝에서 조금씩 퍼지게
+    var rx = R.x + bh * 8 + (-dy0) * f * 2.2 + Math.cos(a) * 5;
+    var ry = R.y + bv * 8 + (dx0) * f * 2.2 + Math.sin(a) * 5;
+    vfdCurlWisp(g, rx, ry, a, L, curl, wv, 6.4 - Math.abs(f) * 1.6, 1.4);
+  }
+}
+
+function drawNeckHeadSil(g, tp, p, amp, t){
+  var CB = tp(23, -94), TB = tp(40, -76);
+  var bc = { x: (CB.x + TB.x) / 2, y: (CB.y + TB.y) / 2 };
+  var na = lerp(0.84, 0.52, amp)
+         + Math.sin(p + 0.5) * 0.055 * amp
+         + Math.sin(t * 1.15) * 0.035 * (1 - amp);
+  var NL = 45;
+  var dx = Math.cos(na), dy = -Math.sin(na);
+  var T = { x: bc.x + dx * NL, y: bc.y + dy * NL };
+  var nbx = -Math.sin(na), nby = -Math.cos(na);       // 목 등쪽
+  var nfx = Math.sin(na), nfy = Math.cos(na);         // 목 앞쪽
+  var CT = { x: T.x + nbx * 5.8, y: T.y + nby * 5.8 };
+  var TT = { x: T.x + nfx * 5.0, y: T.y + nfy * 5.0 };
+  var bulge = lerp(6.5, 2.2, amp);
+  var cCtrl = { x: (CB.x + CT.x) / 2 + nbx * bulge, y: (CB.y + CT.y) / 2 + nby * bulge };
+  var tBulge = lerp(1.6, -2.4, amp);
+  var tCtrl = { x: (TB.x + TT.x) / 2 + nfx * tBulge, y: (TB.y + TT.y) / 2 + nfy * tBulge };
+
+  g.beginPath();
+  g.moveTo(CB.x, CB.y);
+  g.quadraticCurveTo(cCtrl.x, cCtrl.y, CT.x, CT.y);
+  g.lineTo(TT.x, TT.y);
+  g.quadraticCurveTo(tCtrl.x, tCtrl.y, TB.x, TB.y);
+  g.closePath();
+  g.fill();
+
+  drawManeSil(g, p, amp, t, CB, cCtrl, CT, nbx, nby);
+
+  var turn = lerp(1.46, 0.66, amp)
+           + Math.sin(p + 1.0) * 0.06 * amp
+           + Math.sin(t * 1.15) * 0.04 * (1 - amp);
+  var hd = -na + turn;
+  g.save();
+  g.translate(T.x, T.y);
+  g.rotate(hd);
+  // 먼 쪽 귀
+  vfdEarPath(g, -1.8, -5.8, lerp(0.4, -11.0, amp), lerp(-16.2, -11.2, amp), 4.2);
   // 머리통
-  var hg = ctx.createLinearGradient(0, -10, 36, 8);
-  hg.addColorStop(0, '#ffffff');
-  hg.addColorStop(0.55, '#f2eee5');
-  hg.addColorStop(0.85, '#e2d6cf');
-  hg.addColorStop(1, '#cfb9b2');
-  ctx.fillStyle = hg;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-3, -6);
-  ctx.quadraticCurveTo(8, -11, 20, -8);
-  ctx.lineTo(32, -4);
-  ctx.quadraticCurveTo(38, 0, 34, 4.5);
-  ctx.quadraticCurveTo(28, 8.5, 18, 8.5);
-  ctx.quadraticCurveTo(8, 13.5, 0, 10.5);
-  ctx.quadraticCurveTo(-6.5, 4, -3, -6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 콧등 하이라이트
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(4, -6.5); ctx.quadraticCurveTo(14, -8.5, 24, -5.5); ctx.stroke();
-
-  // 콧구멍
-  ctx.fillStyle = '#6b5a58';
-  ctx.beginPath(); ctx.ellipse(30.5, 0.8, 2.0, 1.3, 0.25, 0, Math.PI * 2); ctx.fill();
-  // 입
-  ctx.strokeStyle = 'rgba(90,70,68,0.8)'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(33.5, 4); ctx.quadraticCurveTo(28, 5.5, 24, 4.2); ctx.stroke();
-
-  // 눈 (정지 시 가끔 깜빡)
-  var blink = (amp < 0.3) && ((t % 4.6) < 0.13);
-  if (blink){
-    ctx.strokeStyle = '#2b2f39'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(9.5, -3); ctx.quadraticCurveTo(12, -1.8, 14.5, -3); ctx.stroke();
-  } else {
-    ctx.fillStyle = '#23262e';
-    ctx.beginPath(); ctx.arc(12, -3.2, 2.3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.beginPath(); ctx.arc(11.2, -4.0, 0.85, 0, Math.PI * 2); ctx.fill();
+  vfdHeadPath(g);
+  g.fill();
+  // 가까운 쪽 귀
+  vfdEarPath(g, 2.8, -7.0, lerp(5.6, -4.0, amp), lerp(-19.8, -16.4, amp), 4.6);
+  // 앞머리 가닥 (귀 사이 → 이마)
+  for (var fi = 0; fi < 3; fi++){
+    var fth = lerp(0.72, 2.62, amp) + (fi - 1) * 0.17;
+    var fx = 0.2 + fi * 2.0, fy = -8.6;
+    var fl = lerp(8.0, 10.5, amp);
+    vfdCurlWisp(g, fx, fy, fth, fl, (fi - 1) * 0.25, 0, 3.8, 1.0);
   }
-
-  // 굴레 끈
-  ctx.strokeStyle = '#5a4034'; ctx.lineWidth = 1.7;
-  ctx.beginPath(); ctx.moveTo(23, -7.4); ctx.lineTo(25, 7.6); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(3, -7.6); ctx.quadraticCurveTo(9, 1, 17, 8.4); ctx.stroke();
-
-  ctx.restore();  // 머리 끝
-
-  // 갈기 (목 등선을 따라 바람에 날리는 갈기 가닥)
-  var maneN = 9;
-  for (var mi = 0; mi < maneN; mi++){
-    var mt2 = mi / (maneN - 1);
-    var mcx = lerp(baseBack.x, topBack.x, mt2) + vx * 1.4;
-    var mcy = lerp(baseBack.y, topBack.y, mt2) + vy * 1.4;
-    var flut = Math.sin(t * 4.6 + mi * 0.85) * 1.3 * (1 - amp) + Math.sin(p * 2 + mi * 0.62) * 2.1 * amp;
-    var mlen = lerp(14, 24, Math.sin(mt2 * Math.PI) * 0.6 + 0.4) * (0.8 + 0.32 * amp);
-    var mth = lerp(2.32, 3.02, amp) + (mt2 - 0.5) * 0.28
-            + Math.sin(t * 4.4 + mi * 0.8) * 0.06 * (1 - amp)
-            + Math.sin(p * 2 + mi * 0.6) * 0.05 * amp;
-    var mdx = Math.cos(mth), mdy = Math.sin(mth);
-    var mpx = -mdy, mpy = mdx;
-    var mtx = mcx + mdx * mlen;
-    var mty = mcy + mdy * mlen + flut;
-    var mcx2 = mcx + mdx * mlen * 0.5 + mpx * (flut * 0.7 - 2.0);
-    var mcy2 = mcy + mdy * mlen * 0.5 + mpy * (flut * 0.7 - 2.0);
-    var mcol = (mi % 2 === 0) ? '#363b47' : '#2b2f3a';
-    drawTaperedStrand(ctx, mcx, mcy, mcx2, mcy2, mtx, mty, 4.3, 0.32, mcol);
-  }
-  for (var hi = 0; hi < 2; hi++){
-    var ht = 0.3 + hi * 0.4;
-    var hcx = lerp(baseBack.x, topBack.x, ht) + vx * 1.0;
-    var hcy = lerp(baseBack.y, topBack.y, ht) + vy * 1.0;
-    var hth = lerp(2.32, 3.02, amp) + 0.05 * Math.sin(t * 4.6 + hi * 2.1);
-    var hlen = 17 * (0.8 + 0.32 * amp);
-    drawTaperedStrand(ctx, hcx, hcy,
-      hcx + Math.cos(hth) * hlen * 0.5, hcy + Math.sin(hth) * hlen * 0.5 - 2.4 * (0.3 + 0.7 * amp),
-      hcx + Math.cos(hth) * hlen, hcy + Math.sin(hth) * hlen + Math.sin(p * 2 + hi) * 1.8 * amp,
-      1.5, 0.2, 'rgba(128,138,158,0.5)');
-  }
+  g.restore();
 }
 
-function drawHorse(ctx, p, amp, t){
-  var bob = Math.sin(2 * p + 0.6) * 3.0 * amp + Math.sin(t * 1.7) * 0.55 * (1 - amp);
-  var pitch = Math.sin(p + 0.55) * 0.07 * amp;
+function drawHorseSilhouette(g, p, amp, t){
+  var bob = (Math.sin(2 * p + 0.6) * 2.2 + Math.sin(p + 0.2) * 1.0) * amp
+          + Math.sin(t * 1.6) * 0.5 * (1 - amp);
+  var pitch = Math.sin(p + 0.55) * 0.055 * amp;
+  var cp = Math.cos(pitch), sp = Math.sin(pitch);
+  function tp(x, y){
+    var dyy = y + 70;
+    return { x: x * cp - dyy * sp, y: -70 + x * sp + dyy * cp + bob };
+  }
 
   var defs = [
-    { px: -30, py: -66, q: p + 0.15,        base: -0.10, A: 0.66, bend: 1.05, L: [25, 24, 17], w: [8.5, 6.0, 4.5], far: true  }, // 뒷다리(먼쪽)
-    { px: 20,  py: -64, q: p + Math.PI * 0.96 + 0.10, base: 0.02, A: 0.74, bend: 1.30, L: [23, 22, 16], w: [8.0, 5.8, 4.3], far: true  }, // 앞다리(먼쪽)
-    { px: -24, py: -68, q: p + 0.45,        base: -0.12, A: 0.72, bend: 1.15, L: [26, 25, 17], w: [9.5, 6.6, 5.0], far: false }, // 뒷다리(가까운쪽)
-    { px: 26,  py: -66, q: p + Math.PI * 0.96 + 0.42, base: 0.05, A: 0.80, bend: 1.42, L: [24, 23, 16], w: [9.0, 6.4, 4.8], far: false }  // 앞다리(가까운쪽)
+    { hind: true,  far: true,  root: [-32, -75], q: p - 0.42,          base: 0.22 },  // 뒷다리(먼쪽)
+    { hind: true,  far: false, root: [-25, -75], q: p + 0.04,          base: 0.34 },  // 뒷다리(가까운쪽)
+    { hind: false, far: true,  root: [ 23, -73], q: p + Math.PI - 0.38, base: 0.08 }, // 앞다리(먼쪽)
+    { hind: false, far: false, root: [ 27, -73], q: p + Math.PI + 0.08, base: -0.02 } // 앞다리(가까운쪽)
   ];
-  var legs = [];
-  var maxHoofY = -1e9;
-  for (var i = 0; i < defs.length; i++){
-    defs[i].amp = amp;
-    var leg = computeLeg(defs[i], bob);
-    legs.push(leg);
-    if (leg.pts[3].y + 2.2 > maxHoofY) maxHoofY = leg.pts[3].y + 2.2;
+  var built = [], i, leg, maxBottom = -1e9;
+  for (i = 0; i < defs.length; i++){
+    var d = defs[i], rr = tp(d.root[0], d.root[1]);
+    leg = d.hind ? vfdBuildHindLeg(rr, d.q, amp, d.base) : vfdBuildForeLeg(rr, d.q, amp, d.base);
+    leg.far = d.far; leg.hind = d.hind;
+    built.push(leg);
+    if (leg.hoof.tip.y > maxBottom) maxBottom = leg.hoof.tip.y;
   }
-  var groundLift = Math.max(0, maxHoofY);
+  var lift = Math.max(0, maxBottom);
 
-  ctx.save();
-  ctx.translate(0, -groundLift);
+  g.save();
+  g.translate(0, -lift);
 
-  // 먼 쪽 다리
-  for (i = 0; i < legs.length; i++) if (legs[i].far) drawLeg(ctx, legs[i]);
+  // 꼬리
+  g.fillStyle = '#ffffff';
+  drawTailSil(g, tp, p, amp, t);
 
-  // 몸통 그룹 (체중 이동에 따른 미세한 피치)
-  ctx.save();
-  ctx.translate(0, -70); ctx.rotate(pitch); ctx.translate(0, 70);
+  // 먼 쪽 다리 (어두운 톤 → 은은한 도트)
+  g.fillStyle = '#8e8e8e';
+  for (i = 0; i < built.length; i++) if (built[i].far) vfdDrawLeg(g, built[i]);
 
-  drawTail(ctx, p, amp, t);
+  // 가까운 쪽 다리 (밝은 백마)
+  g.fillStyle = '#ffffff';
+  for (i = 0; i < built.length; i++) if (!built[i].far) vfdDrawLeg(g, built[i]);
 
-  // 몸통
-  ctx.save();
-  ctx.translate(0, bob);
-  var bg = ctx.createLinearGradient(0, -94, 0, -52);
-  bg.addColorStop(0, '#ffffff');
-  bg.addColorStop(0.42, '#f2eee5');
-  bg.addColorStop(1, '#c9ced8');
-  ctx.fillStyle = bg;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = 'round';
-  drawBodyShape(ctx);
-  ctx.fill();
-  ctx.stroke();
+  // 몸통 (피치 + 상하 바운스)
+  g.save();
+  g.translate(0, -70); g.rotate(pitch); g.translate(0, 70 + bob);
+  vfdBodyPath(g);
+  g.fill();
+  g.restore();
 
-  // 배 그늘
-  ctx.save();
-  drawBodyShape(ctx);
-  ctx.clip();
-  var sg = ctx.createLinearGradient(0, -72, 0, -52);
-  sg.addColorStop(0, 'rgba(95,108,132,0)');
-  sg.addColorStop(1, 'rgba(95,108,132,0.38)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(-50, -96, 100, 50);
-  // 엉덩이 근육선
-  ctx.strokeStyle = 'rgba(70,80,100,0.25)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(-25, -74, 15, -1.2, 0.9); ctx.stroke();
-  // 등 하이라이트
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-24, -88); ctx.quadraticCurveTo(0, -91, 24, -88); ctx.stroke();
-  ctx.restore();
+  // 목 · 갈기 · 머리
+  drawNeckHeadSil(g, tp, p, amp, t);
 
-  // 안장 천
-  drawSaddle(ctx);
-
-  // 목 · 머리 · 갈기
-  drawNeckHead(ctx, p, amp, t);
-  ctx.restore();   // body/bob
-
-  ctx.restore();   // pitch group
-
-  // 가까운 쪽 다리
-  for (i = 0; i < legs.length; i++) if (!legs[i].far) drawLeg(ctx, legs[i]);
-
-  ctx.restore();   // groundLift
+  g.restore();
 }
 
-function drawHorseScene(ctx, W, H, roadY, t, dt, speedKmh){
-  var running = speedKmh > 1;   // 0~1 km/h: 정지
+/* ---- 말: 실루엣 래스터화 → 도트 LED 렌더 ---- */
+function drawHorseVfd(ctx, W, H, roadY, groundRow, t, dt, speedKmh){
+  var running = speedKmh > 1;
   var ampTarget = running ? clamp((speedKmh - 1) / 11, 0, 1) : 0;
   S.horseAmp += (ampTarget - S.horseAmp) * Math.min(1, dt * 7);
   if (running){
@@ -2097,23 +2160,71 @@ function drawHorseScene(ctx, W, H, roadY, t, dt, speedKmh){
   S.idleT += dt;
   var p = S.phase, amp = S.horseAmp;
 
-  var groundY = roadY + (H - roadY) * 0.80;
-  var scale = H * 0.0056;                     // H=200 → 1.12 (말 키 약 150px)
-  var hx = Math.min(Math.max(W * 0.33, 70), W * 0.42);
+  var P = dotPitch, cols = dotCols, rows = dotRows, SUB = VFD_SUB, g = vfdGctx;
+  if (!g) return;
 
-  // 땅 그림자
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.42)';
-  ctx.beginPath();
-  ctx.ellipse(hx + 2 * scale, groundY + 2, 46 * scale, 6.5 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // 1) 저해상도 그리드에 실루엣 래스터화 (검정 바탕 · 흰색 = 가까운 쪽 · 회색 = 먼 쪽)
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, cols * SUB, rows * SUB);
+  g.setTransform(SUB, 0, 0, SUB, 0, 0);
 
-  ctx.save();
-  ctx.translate(hx, groundY);
-  ctx.scale(scale, scale);
-  drawHorse(ctx, p, amp, S.idleT);
-  ctx.restore();
+  var hx = Math.min(Math.max(W * 0.36, 70), W * 0.46);
+  var scaleDots = (H * 0.0056) / P;                     // 유닛 → 도트
+  g.save();
+  g.translate(hx / P, groundRow + 0.5);
+  g.scale(scaleDots, scaleDots);
+  drawHorseSilhouette(g, p, amp, S.idleT);
+  g.restore();
+
+  // 2) 픽셀 평균 밝기 → 도트 LED
+  var wpx = cols * SUB;
+  var img = g.getImageData(0, 0, wpx, rows * SUB).data;
+  var r, c, sy, sx, sum, base, v;
+  for (r = 0; r < rows; r++){
+    for (c = 0; c < cols; c++){
+      sum = 0;
+      for (sy = 0; sy < SUB; sy++){
+        base = ((r * SUB + sy) * wpx + c * SUB) * 4;
+        for (sx = 0; sx < SUB; sx++) sum += img[base + sx * 4];
+      }
+      v = sum / (SUB * SUB);
+      if (v >= 150) vfdPut(ctx, c, r, 'hot', 1);
+      else if (v >= 58) vfdPut(ctx, c, r, 'mid', Math.min(1, 0.42 + (v - 58) / 130));
+      else if (v >= 22) vfdPut(ctx, c, r, 'dim', Math.min(0.85, 0.25 + (v - 22) / 70));
+    }
+  }
+}
+
+/* ---- 도로 창 전체 프레임 ---- */
+function drawRoad(now, dt, speedKmh){
+  var W = roadW, H = roadH;
+  if (W < 4 || H < 4) return;
+  if (!vfdGctx || !vfdSprites) resizeRoad();
+  if (!vfdGctx || !vfdSprites) return;
+  var ctx = rctx;
+  ctx.setTransform(roadDpr, 0, 0, roadDpr, 0, 0);
+  var t = now / 1000;
+
+  if (speedKmh > 0.5) sceneScroll += speedKmh * H * 0.0115 * dt;
+  var scrollCols = sceneScroll / dotPitch;
+
+  // 패널 배경 + 꺼진 도트 그리드 (캐시)
+  ctx.drawImage(vfdBgCv, 0, 0, W, H);
+
+  var baseRow = Math.round((H * 0.66) / dotPitch);       // 지평선/건물 바닥 행 (≈24)
+  var groundY = H * 0.715 + (H - H * 0.715) * 0.80;      // 기존 지면 위치 비율 유지 (≈0.943H)
+  var groundRow = Math.round(groundY / dotPitch);        // 말 지면 행 (≈34)
+
+  // 배경 레이어 (도트/라인 스타일 패럴랙스)
+  drawVfdMountains(ctx, baseRow, scrollCols);
+  drawVfdSkyline(ctx, baseRow, scrollCols);
+  drawVfdLamps(ctx, baseRow, scrollCols);
+  drawVfdLanes(ctx, baseRow, scrollCols, speedKmh, groundRow, t);
+
+  // 말 (도트 LED 실루엣)
+  drawHorseVfd(ctx, W, H, H * 0.715, groundRow, t, dt, speedKmh);
+  ctx.globalAlpha = 1;
 }
 
 /* =========================================================
