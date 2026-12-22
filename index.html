@@ -33,18 +33,35 @@
   button:focus-visible{ outline:3px solid #ffb02e; outline-offset:2px; }
 
   /* ================= 가로모드 (셸이 세로 고정일 때 CSS 회전) ================= */
-  .btn-rotate{
-    width:100%; min-height:60px; border-radius:16px; padding:8px 14px;
-    display:flex; align-items:center; justify-content:center; gap:12px;
+  /* 메인 / 설정 화면 전환 */
+  #mainView{ display:flex; flex-direction:column; gap:10px; min-height:calc(100dvh - 44px); }
+  #mainView[hidden], #settingsView[hidden]{ display:none; }
+  .main-top{ display:flex; justify-content:flex-end; }
+  .main-center{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px; min-height:0; }
+  #settingsView{ display:flex; flex-direction:column; gap:12px; }
+  .settings-top{
+    position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px;
+    padding:8px 2px; background:rgba(4,6,12,.88); backdrop-filter:blur(8px);
+  }
+  .settings-top h1{ margin:0; font-size:22px; font-weight:900; }
+  .settings-h{ margin:6px 2px -4px; font-size:16px; font-weight:800; color:var(--sub); }
+  .btn-settings-back{
+    min-height:46px; padding:8px 16px; border-radius:999px;
     background:linear-gradient(180deg,#ffe29a,#ffd166 55%,#f5b93f); color:#1c1602;
-    box-shadow:0 5px 0 rgba(0,0,0,.35), 0 10px 20px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.6);
+    font-size:16px; font-weight:900;
+    box-shadow:0 4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .btn-settings-back:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .btn-rotate{
+    min-height:44px; border-radius:999px; padding:7px 16px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:linear-gradient(180deg,#ffe29a,#ffd166 55%,#f5b93f); color:#1c1602;
+    font-size:15px; font-weight:900;
+    box-shadow:0 4px 0 rgba(0,0,0,.35), 0 8px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.6);
     transition:transform .06s ease, box-shadow .06s ease;
   }
-  .btn-rotate:active{ transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
-  .btn-rotate svg{ width:30px; height:30px; flex:none; }
-  .btn-rotate .t{ text-align:left; line-height:1.18; }
-  .btn-rotate .t b{ display:block; font-size:20px; font-weight:900; letter-spacing:.02em; }
-  .btn-rotate .t small{ font-size:13px; font-weight:700; opacity:.75; }
+  .btn-rotate:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .btn-rotate svg{ width:20px; height:20px; flex:none; }
   body.is-rotated{ overflow:hidden; }
   .rotate-stage{
     position:fixed; inset:0; z-index:999; overflow:hidden;
@@ -74,7 +91,7 @@
   .rotate-stage .income-box .k{ font-size:3.2cqw; }
   .rotate-stage .income-box .amount{ font-size:9.4cqw; }
   .rotate-side{
-    flex:0 0 clamp(170px, 30%, 300px); min-width:0;
+    flex:0 0 clamp(150px, 23%, 230px); min-width:0;
     display:flex; flex-direction:column; gap:9px;
   }
   .rotate-actions{ display:flex; gap:8px; }
@@ -427,10 +444,15 @@
 <body>
 <div class="wrap">
 
-  <button type="button" class="btn-rotate" id="btnRotate" aria-pressed="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.8 2.8v4.4h-4.4"/></svg>
-    <span class="t"><b>가로모드</b><small>누른 뒤 폰을 가로로 돌려 주세요</small></span>
-  </button>
+  <!-- ===== 메인 화면: 실제 미터기만 심플하게 ===== -->
+  <div id="mainView">
+    <div class="main-top">
+      <button type="button" class="btn-rotate" id="btnRotate" aria-pressed="false" aria-label="가로모드: 누른 뒤 폰을 가로로 돌려 주세요">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.8 2.8v4.4h-4.4"/></svg>
+        가로모드
+      </button>
+    </div>
+    <div class="main-center">
 
   <!-- ===== 실제 미터기 화면 ===== -->
   <div class="device" id="deviceBox">
@@ -495,6 +517,17 @@
     <span id="meterHint" aria-live="polite">주행을 누르면 운행이 시작됩니다. 복합은 할증(시외·심야) 순환 버튼입니다.</span>
   </div>
 
+    </div>
+  </div>
+
+  <!-- ===== 설정 화면: 메뉴/조회 버튼으로 전환 ===== -->
+  <div id="settingsView" hidden>
+    <div class="settings-top">
+      <button type="button" class="btn-settings-back" id="btnSettingsBack">← 메인으로</button>
+      <h1>설정</h1>
+    </div>
+
+    <h2 class="settings-h">현재 운행 · GPS</h2>
   <div class="stats" id="statsBox">
     <div class="stat">
       <div class="k">거리</div>
@@ -659,7 +692,7 @@
 
     <section class="card" id="settingsCard" aria-label="요금 설정">
       <h2>요금 설정</h2>
-      <p>지역 기준을 고르거나 숫자를 직접 바꾸세요. 바꾼 값은 이 기기에 저장됩니다. 운행 중에는 바꿀 수 없습니다.</p>
+      <p>지역 기준을 고르거나 숫자를 직접 바꾸세요. 바꾼 값은 이 기기에 저장됩니다. 운행 중에는 바꿀 수 없습니다. 모의 주행을 시작하면 메인 화면으로 돌아갑니다.</p>
       <div class="presets" id="presets"></div>
       <div class="fields">
         <div class="field">
@@ -704,13 +737,14 @@
 
     <section class="card">
       <h2>알아두실 점</h2>
-      <p id="homeScreenTip"><b>바탕화면 앱처럼 쓰시려면</b> Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 눌러 주세요. 택시 아이콘으로 저장되고, 그 아이콘으로 열면 주소창 없이 전체화면으로 뜹니다. 화면이 가로로 안 돌아가면 맨 위 <b>가로모드</b> 버튼을 누른 뒤 폰을 가로로 돌려 주세요. 미터 화면이 가로로 꽉 차고, <b>세로모드</b> 버튼을 누르면 원래대로 돌아옵니다. 반대 방향으로 돌리셨으면 <b>방향 뒤집기</b>를 눌러 주세요. <b>이미 만든 아이콘을 눌렀는데 로그인 화면이 나온다면</b> 그 아이콘을 길게 눌러 삭제한 뒤, 이 화면에서 다시 홈 화면에 추가해 주세요. 예전 아이콘은 옛 시작 주소를 그대로 기억하고 있어 다시 만들지 않으면 바뀌지 않습니다.</p>
-      <p><b>버튼 사용법</b> — 주행: 운행 시작(운행 중 다시 누르면 일시정지) · 복합: 할증을 없음 → 시외 → 심야 → 시외+심야 순으로 순환 · 지불: 두 번 눌러 정산 · 빈차: 정산 후 대기 상태로 복귀. 수기결제는 결제수단(현금·카드·계좌이체) 표시, 호출·예약은 표시등 토글입니다.</p>
+      <p id="homeScreenTip"><b>바탕화면 앱처럼 쓰시려면</b> Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 눌러 주세요. 택시 아이콘으로 저장되고, 그 아이콘으로 열면 주소창 없이 전체화면으로 뜹니다. 화면이 가로로 안 돌아가면 메인 화면 오른쪽 위 작은 <b>가로모드</b> 버튼을 누른 뒤 폰을 가로로 돌려 주세요. 미터 화면이 가로로 꽉 차고, <b>세로모드</b> 버튼을 누르면 원래대로 돌아옵니다. 반대 방향으로 돌리셨으면 <b>방향 뒤집기</b>를 눌러 주세요. <b>이미 만든 아이콘을 눌렀는데 로그인 화면이 나온다면</b> 그 아이콘을 길게 눌러 삭제한 뒤, 이 화면에서 다시 홈 화면에 추가해 주세요. 예전 아이콘은 옛 시작 주소를 그대로 기억하고 있어 다시 만들지 않으면 바뀌지 않습니다.</p>
+      <p><b>버튼 사용법</b> — 주행: 운행 시작(운행 중 다시 누르면 일시정지) · 복합: 할증을 없음 → 시외 → 심야 → 시외+심야 순으로 순환 · 지불: 두 번 눌러 정산 · 빈차: 정산 후 대기 상태로 복귀. 수기결제는 결제수단(현금·카드·계좌이체) 표시, 호출·예약은 표시등 토글입니다. <b>메뉴</b>를 누르면 설정 화면으로 넘어가 요금 설정·할증 토글·GPS 정보·모의 주행을 볼 수 있고, <b>조회</b>는 누적·정산 내역을 보여줍니다. 설정 화면 위 <b>메인으로</b> 버튼으로 돌아옵니다.</p>
       <p><b>GPS 방식이라 터널·지하에서는 거리가 멈춥니다.</b> 신호가 돌아오면 직선거리로 일부 보정하지만, 실제 미터기보다 적게 나올 수 있습니다. 정확도가 50m보다 나쁜 위치는 거리 계산에서 제외합니다. 오른쪽 위치 아이콘과 신호 막대는 GPS 상태를 보여줍니다.</p>
       <p>운행 중에는 화면이 꺼지지 않게 유지하려고 시도합니다. 아이폰에서는 <b>설정 &gt; 화면 및 밝기 &gt; 자동 잠금</b>을 길게 잡아 두시면 더 확실합니다. 배터리 소모가 크니 충전 케이블을 연결하고 쓰세요.</p>
-      <p>시외 할증은 지역 경계를 자동으로 판정하지 않으니, 경계를 넘을 때 복합 버튼이나 아래 토글로 직접 켜 주세요. 요금은 실제 미터기처럼 100원 단위로 절사해 표시합니다.</p>
+      <p>시외 할증은 지역 경계를 자동으로 판정하지 않으니, 경계를 넘을 때 복합 버튼이나 설정 화면의 토글로 직접 켜 주세요. 요금은 실제 미터기처럼 100원 단위로 절사해 표시합니다.</p>
       <p class="src">기본값 출처: 경기도 중형택시 운임(2023년 7월 1일 시행) — 화성·용인 등 가형 4,800원/1.8km, 104m당 100원, 저속 25초당 100원, 심야 23~04시 30%, 시외 20%. <a href="https://simplewoody.com/ko/living/gyeonggi-taxi-fare-calculator.html" target="_blank" rel="noopener">요금표 보기</a></p>
     </section>
+  </div>
   </div>
 </div>
 
@@ -912,7 +946,9 @@
 
     /* 안내 문구: GPS 경고가 우선, 그 외에는 상태 기본 문구 */
     if (Date.now() >= hintHoldUntil) {
-      if (state === "running" && !simMode && watchId != null && lastFixAt === 0) {
+      if (state === "running" && !simMode && gpsDenied) {
+        $("meterHint").innerHTML = "<span class='warn'>위치 권한이 거부됐습니다.</span> 메뉴를 눌러 설정 화면의 안내를 확인해 주세요.";
+      } else if (state === "running" && !simMode && watchId != null && lastFixAt === 0) {
         $("meterHint").innerHTML = "<span class='warn'>GPS 신호를 찾는 중입니다.</span> 하늘이 보이는 곳에서 잠시 기다려 주세요.";
       } else if (state === "running" && !simMode && staleSec != null && staleSec > 10) {
         $("meterHint").innerHTML = "<span class='warn'>GPS 신호가 끊겼습니다.</span> 터널·지하에서는 거리가 멈춥니다.";
@@ -1184,9 +1220,7 @@
   var rotated = false, rotateSavedScroll = 0;
   var rotateNodes = [
     { el: $("deviceBox"),  slot: $("rotateMain") },
-    { el: $("statusLine"), slot: $("rotateSideSlot") },
-    { el: $("statsBox"),   slot: $("rotateSideSlot") },
-    { el: $("togglesBox"), slot: $("rotateSideSlot") }
+    { el: $("statusLine"), slot: $("rotateSideSlot") }
   ];
   rotateNodes.forEach(function(n){
     n.mark = document.createElement("span");
@@ -1229,7 +1263,9 @@
     $("btnFlip").setAttribute("aria-pressed", flipped ? "true" : "false");
   });
   document.addEventListener("keydown", function(e){
-    if (rotated && e.key === "Escape") exitRotate();
+    if (e.key !== "Escape") return;
+    if (rotated) exitRotate();
+    else if (!$("settingsView").hidden) showMain();
   });
   window.addEventListener("resize", function(){
     /* 셸이 실제로 가로로 돌아가면 CSS 회전을 풀어 이중 회전을 막는다 */
@@ -1261,14 +1297,25 @@
     setHint(sur, 3000);
     render();
   });
-  $("btnMenu").addEventListener("click", function(){
+  function showSettings(targetId){
     if (rotated) exitRotate();
-    $("settingsCard").scrollIntoView({ behavior:"smooth", block:"start" });
-  });
-  $("btnLookup").addEventListener("click", function(){
-    if (rotated) exitRotate();
-    $("lookupCard").scrollIntoView({ behavior:"smooth", block:"start" });
-  });
+    $("mainView").hidden = true;
+    $("settingsView").hidden = false;
+    window.scrollTo(0, 0);
+    fitScene();
+    if (targetId) {
+      var el = $(targetId);
+      if (el) setTimeout(function(){ el.scrollIntoView({ behavior:"smooth", block:"start" }); }, 30);
+    }
+  }
+  function showMain(){
+    $("settingsView").hidden = true;
+    $("mainView").hidden = false;
+    window.scrollTo(0, 0);
+  }
+  $("btnSettingsBack").addEventListener("click", showMain);
+  $("btnMenu").addEventListener("click", function(){ showSettings(); });
+  $("btnLookup").addEventListener("click", function(){ showSettings("lookupCard"); });
   $("btnBack").addEventListener("click", function(){
     if (rotated) exitRotate();
     window.scrollTo({ top:0, behavior:"smooth" });
@@ -1323,6 +1370,7 @@
     if (state === "running" || state === "paused") return;
     simMode = true;
     hideGpsMsg();
+    showMain();
     startTrip();
   });
   function simSpeedAt(t){
