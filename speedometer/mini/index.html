@@ -62,12 +62,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 <div id="gaugeWrap">
 <svg viewBox="0 0 400 400">
   <defs>
-    <radialGradient id="face" cx="50%" cy="42%" r="68%">
-      <stop offset="0%" stop-color="#14608f"/>
-      <stop offset="55%" stop-color="#0a3d63"/>
-      <stop offset="85%" stop-color="#05263f"/>
-      <stop offset="100%" stop-color="#02131f"/>
-    </radialGradient>
+    <radialGradient id="face" cx="50%" cy="42%" r="72%"><stop offset="0%" stop-color="#0a3d63" stop-opacity="0.35"/><stop offset="100%" stop-color="#02131f" stop-opacity="0.15"/></radialGradient>
     <linearGradient id="glass" x1="0" y1="0" x2="0.7" y2="1">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
       <stop offset="40%" stop-color="#ffffff" stop-opacity="0.03"/>
@@ -110,12 +105,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 <div id="landWrap">
 <svg viewBox="0 0 800 400" preserveAspectRatio="none">
   <defs>
-    <radialGradient id="faceL" cx="50%" cy="58%" r="78%">
-      <stop offset="0%" stop-color="#14608f"/>
-      <stop offset="55%" stop-color="#0a3d63"/>
-      <stop offset="85%" stop-color="#05263f"/>
-      <stop offset="100%" stop-color="#02131f"/>
-    </radialGradient>
+    <radialGradient id="faceL" cx="50%" cy="58%" r="78%"><stop offset="0%" stop-color="#0a3d63" stop-opacity="0.35"/><stop offset="100%" stop-color="#02131f" stop-opacity="0.15"/></radialGradient>
     <linearGradient id="needleGradL" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#8a5a00"/>
       <stop offset="35%" stop-color="#ffc400"/>
@@ -153,7 +143,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 <div id="wakeDot" title="화면꺼짐방지"></div>
 <div id="limitSign" class="unknown" aria-label="지도 제한속도 참고">—</div><div id="roadState">GPS 확인 중</div><a id="osmAttr" href="https://www.openstreetmap.org/copyright" style="position:fixed;left:8px;bottom:6px;font-size:8px;color:rgba(180,210,235,.35);z-index:8;text-decoration:none">© OSM</a><button id="sound" type="button">🔇 경고음</button>
 <script>
-const MAX=260,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
+const MAX=240,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
 const ticks=document.getElementById('ticks'),outer=document.getElementById('outerTicks');
 function polar(r,deg){const a=(deg-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)];}
 function line(parent,x1,y1,x2,y2,stroke,w,op){
@@ -183,7 +173,7 @@ for(let i=0;i<=40;i++){
 }
 const fillP=document.getElementById('fillP'),fillL=document.getElementById('fillL');
 function speedColor(v){
-  const stops=[[0,[34,197,94]],[60,[132,204,22]],[100,[250,204,21]],[140,[249,115,22]],[180,[239,68,68]],[260,[220,38,38]]];
+  const stops=[[0,[34,197,94]],[60,[132,204,22]],[100,[250,204,21]],[140,[249,115,22]],[180,[239,68,68]],[240,[220,38,38]]];
   for(let i=1;i<stops.length;i++){
     if(v<=stops[i][0]){
       const [v0,c0]=stops[i-1],[v1,c1]=stops[i],t=(v-v0)/(v1-v0);
