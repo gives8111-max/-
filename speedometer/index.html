@@ -8,17 +8,17 @@
 <title>아날로그 속도계</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:#0a0a0c;color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
-#gaugeWrap{width:min(94vw,94dvh);aspect-ratio:1;position:relative}
+body{background:radial-gradient(120% 90% at 50% 0%,#23232c 0%,#101014 55%,#060607 100%);color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+#gaugeWrap{width:min(94vw,94dvh);aspect-ratio:1;position:relative;filter:drop-shadow(0 24px 34px rgba(0,0,0,.75))}
 svg{width:100%;height:100%;display:block}
-#digital{text-align:center;margin-top:-6%}
-#speedNum{font-size:64px;font-weight:200;letter-spacing:2px;line-height:1}
+#digital{text-align:center;margin-top:-4%}
+#speedNum{font-size:64px;font-weight:200;letter-spacing:2px;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 #speedUnit{font-size:16px;color:#888;margin-left:6px}
 #info{display:flex;gap:28px;margin-top:14px;color:#999;font-size:14px}
 #info b{color:#ddd;font-weight:600}
 #status{margin-top:12px;font-size:13px;color:#666}
-#startBtn{margin-top:18px;background:#1c1c22;color:#fff;border:1px solid #333;border-radius:999px;padding:12px 34px;font-size:16px}
-#startBtn:active{background:#2a2a33}
+#startBtn{margin-top:18px;background:linear-gradient(180deg,#3a3a46,#1b1b22);color:#fff;border:1px solid #4a4a58;border-radius:999px;padding:12px 38px;font-size:16px;box-shadow:0 6px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+#startBtn:active{background:linear-gradient(180deg,#2a2a33,#141419);box-shadow:0 2px 6px rgba(0,0,0,.6),inset 0 2px 6px rgba(0,0,0,.5)}
 @media (orientation:landscape) and (max-height:600px){
   body{flex-direction:row}
   #gaugeWrap{width:min(96dvh,70vw)}
@@ -31,25 +31,59 @@ svg{width:100%;height:100%;display:block}
 <div id="gaugeWrap">
 <svg viewBox="0 0 400 400">
   <defs>
-    <radialGradient id="face" cx="50%" cy="42%" r="65%">
-      <stop offset="0%" stop-color="#26262e"/>
-      <stop offset="70%" stop-color="#141418"/>
-      <stop offset="100%" stop-color="#0a0a0c"/>
+    <radialGradient id="face" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#33333f"/>
+      <stop offset="55%" stop-color="#1b1b22"/>
+      <stop offset="85%" stop-color="#101014"/>
+      <stop offset="100%" stop-color="#08080a"/>
     </radialGradient>
-    <linearGradient id="needleGrad" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="#ff3b30"/>
-      <stop offset="100%" stop-color="#ff9500"/>
+    <linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8a8a96"/>
+      <stop offset="18%" stop-color="#4c4c58"/>
+      <stop offset="50%" stop-color="#2a2a33"/>
+      <stop offset="82%" stop-color="#17171d"/>
+      <stop offset="100%" stop-color="#55555f"/>
     </linearGradient>
+    <linearGradient id="needleGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#c81e12"/>
+      <stop offset="55%" stop-color="#ff3b30"/>
+      <stop offset="100%" stop-color="#ffb340"/>
+    </linearGradient>
+    <radialGradient id="hub" cx="38%" cy="32%" r="75%">
+      <stop offset="0%" stop-color="#6a6a78"/>
+      <stop offset="55%" stop-color="#2c2c36"/>
+      <stop offset="100%" stop-color="#121218"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.20"/>
+      <stop offset="38%" stop-color="#ffffff" stop-opacity="0.05"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
   </defs>
-  <circle cx="200" cy="200" r="192" fill="url(#face)" stroke="#333" stroke-width="2"/>
-  <circle cx="200" cy="200" r="178" fill="none" stroke="#222" stroke-width="1"/>
+  <circle cx="200" cy="200" r="196" fill="url(#bezel)"/>
+  <circle cx="200" cy="200" r="196" fill="none" stroke="#000" stroke-width="1.5"/>
+  <circle cx="200" cy="200" r="184" fill="url(#face)"/>
+  <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(0,0,0,.85)" stroke-width="3"/>
+  <circle cx="200" cy="200" r="181" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
+  <circle cx="200" cy="200" r="170" fill="none" stroke="#26262f" stroke-width="10"/>
   <g id="ticks"></g>
-  <text x="200" y="292" text-anchor="middle" fill="#777" font-size="17" letter-spacing="4">km/h</text>
-  <g id="needle">
-    <polygon points="196,212 204,212 201.5,62 198.5,62" fill="url(#needleGrad)"/>
+  <text x="200" y="296" text-anchor="middle" fill="#8a8a96" font-size="17" letter-spacing="5">km/h</text>
+  <g id="needleShadow" opacity="0.45" filter="url(#soft)">
+    <polygon points="197,216 207,216 204,68 200,68" fill="#000"/>
   </g>
-  <circle cx="200" cy="200" r="17" fill="#1c1c22" stroke="#444" stroke-width="2"/>
-  <circle cx="200" cy="200" r="6" fill="#555"/>
+  <g id="needle">
+    <polygon points="195.5,214 204.5,214 201.6,60 198.4,60" fill="url(#needleGrad)"/>
+    <polygon points="200,214 204.5,214 201.6,60 200,60" fill="rgba(255,255,255,.22)"/>
+    <polygon points="196.5,214 203.5,214 202,238 198,238" fill="#8f150c"/>
+  </g>
+  <circle cx="200" cy="200" r="19" fill="url(#hub)" stroke="#000" stroke-width="1.5"/>
+  <circle cx="200" cy="200" r="7" fill="#454552"/>
+  <circle cx="197" cy="196" r="2.6" fill="rgba(255,255,255,.55)"/>
+  <ellipse cx="200" cy="200" rx="182" ry="182" fill="url(#glass)"/>
+  <path d="M 52 128 A 168 168 0 0 1 300 58 A 196 196 0 0 0 52 128 Z" fill="rgba(255,255,255,.05)"/>
 </svg>
 </div>
 <div id="side">
@@ -69,31 +103,34 @@ const NS='http://www.w3.org/2000/svg';
 function polar(r,deg){const a=(deg-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)];}
 for(let v=0;v<=MAX;v+=10){
   const deg=START+SWEEP*v/MAX, major=v%20===0;
-  const [x1,y1]=polar(major?150:158,deg),[x2,y2]=polar(168,deg);
+  const [x1,y1]=polar(major?146:154,deg),[x2,y2]=polar(164,deg);
   const line=document.createElementNS(NS,'line');
   line.setAttribute('x1',x1);line.setAttribute('y1',y1);
   line.setAttribute('x2',x2);line.setAttribute('y2',y2);
-  line.setAttribute('stroke',v>=160?'#ff3b30':(major?'#eee':'#666'));
-  line.setAttribute('stroke-width',major?3.5:1.8);
+  line.setAttribute('stroke',v>=160?'#ff3b30':(major?'#f2f2f5':'#6a6a78'));
+  line.setAttribute('stroke-width',major?4:2);
   line.setAttribute('stroke-linecap','round');
   ticks.appendChild(line);
   if(major){
-    const [tx,ty]=polar(126,deg);
+    const [tx,ty]=polar(122,deg);
     const t=document.createElementNS(NS,'text');
     t.setAttribute('x',tx);t.setAttribute('y',ty+7);
     t.setAttribute('text-anchor','middle');
-    t.setAttribute('fill',v>=160?'#ff6b60':'#ddd');
+    t.setAttribute('fill',v>=160?'#ff6b60':'#e8e8ee');
     t.setAttribute('font-size','21');t.setAttribute('font-weight','600');
+    t.setAttribute('style','text-shadow:0 1px 2px #000');
     t.textContent=v;ticks.appendChild(t);
   }
 }
 const needle=document.getElementById('needle');
+const needleShadow=document.getElementById('needleShadow');
 let target=0, shown=0;
 function animate(){
   shown+=(target-shown)*0.12;
   if(Math.abs(target-shown)<0.05)shown=target;
   const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
   needle.setAttribute('transform',`rotate(${deg} 200 200)`);
+  needleShadow.setAttribute('transform',`rotate(${deg} 200 200) translate(3 4)`);
   document.getElementById('speedNum').textContent=Math.round(shown);
   requestAnimationFrame(animate);
 }
