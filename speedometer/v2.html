@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>미니 스타일 속도계 V2 시험판</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(120% 90% at 50% 0%,#0d3d5c 0%,#062238 55%,#020d18 100%);color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+#gaugeWrap{width:min(98vw,98dvh);aspect-ratio:1;filter:drop-shadow(0 18px 30px rgba(0,0,0,.7))}
+svg{width:100%;height:100%;display:block}
+#info{display:flex;gap:26px;margin-top:10px;color:#8fb8d8;font-size:14px}
+#info b{color:#eaf6ff;font-weight:600}
+#status{margin-top:8px;font-size:13px;color:#5f87a8}
+#startBtn{margin-top:14px;background:linear-gradient(180deg,#14507a,#0a2c47);color:#eaf6ff;border:1px solid #2c74a8;border-radius:999px;padding:12px 38px;font-size:16px;box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+#startBtn:active{background:linear-gradient(180deg,#0d3d5c,#061f33)}
+a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
+#landWrap{display:none;width:100vw;height:100dvh;position:relative}
+#landWrap svg{width:100%;height:100%}
+@media (orientation:landscape){
+  #gaugeWrap{display:none}
+  #landWrap{display:block}
+}
+#ytBtn{display:none;position:absolute;right:12px;top:18%;width:44px;height:44px;border-radius:50%;background:rgba(255,0,0,.88);align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.55);z-index:5;text-decoration:none}
+#ytBtn svg{width:20px;height:20px}
+@media (orientation:landscape){#ytBtn{display:flex}}
+#wakeDot{position:fixed;left:12px;bottom:12px;width:12px;height:12px;border-radius:50%;background:#ff3b30;z-index:9;box-shadow:0 0 8px rgba(0,0,0,.6)}
+#wakeDot.on{background:#22c55e}
+#limitSign{position:fixed;left:14px;top:14px;width:58px;height:58px;border-radius:50%;background:#fff;border:7px solid #e11d2e;color:#111;font-size:24px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+#limitSign.over{background:#ffe1e1}
+</style>
+<style>
+#limitSign{display:flex;left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));width:54px;height:54px;font-size:23px}
+#limitSign.unknown{border-color:#637a8a;background:#142d42;color:#dbebf9}
+#limitSign.over{background:#fff0f0;box-shadow:0 0 0 3px #ff7878,0 4px 14px #0008}
+#roadState{position:fixed;top:calc(max(9px,env(safe-area-inset-top)) + 61px);left:max(9px,env(safe-area-inset-left));z-index:10;max-width:min(48vw,235px);background:#03121cdd;color:#c9deeb;border-radius:7px;padding:5px 7px;font-size:11px;line-height:1.4}
+#roadState.warn{color:#ffb0a9;font-weight:700} #roadState a{font-size:10px;color:#c9deeb;text-decoration:underline}
+#sound{position:fixed;right:max(9px,env(safe-area-inset-right));bottom:max(9px,env(safe-area-inset-bottom));z-index:10;color:#dbeaf4;background:#062338dc;border:1px solid #527d99;border-radius:14px;padding:9px 12px;font-size:12px}
+</style></head>
+<body>
+<div id="gaugeWrap">
+<svg viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="face" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#14608f"/>
+      <stop offset="55%" stop-color="#0a3d63"/>
+      <stop offset="85%" stop-color="#05263f"/>
+      <stop offset="100%" stop-color="#02131f"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="58%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="needleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a00"/>
+      <stop offset="35%" stop-color="#ffc400"/>
+      <stop offset="55%" stop-color="#ffe27a"/>
+      <stop offset="100%" stop-color="#c47f00"/>
+    </linearGradient>
+    <radialGradient id="hubGrad" cx="36%" cy="30%" r="78%">
+      <stop offset="0%" stop-color="#ffe9a8"/>
+      <stop offset="45%" stop-color="#c99600"/>
+      <stop offset="100%" stop-color="#4a3200"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="200" cy="200" r="197" fill="#0a0a0c"/>
+  <circle cx="200" cy="200" r="190" fill="url(#face)"/>
+  <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(0,0,0,.7)" stroke-width="9"/>
+  <circle cx="200" cy="200" r="180" fill="none" stroke="rgba(160,215,255,.3)" stroke-width="2"/>
+  <ellipse cx="200" cy="206" rx="150" ry="150" fill="rgba(30,110,190,.14)"/>
+  <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(140,210,255,.35)" stroke-width="1.5"/>
+  <g id="outerTicks"></g>
+  <g id="ticks"></g>
+  <text id="speedNum" x="200" y="318" text-anchor="middle" fill="#ffffff" style="text-shadow:0 5px 0 rgba(0,0,0,.45),0 10px 22px rgba(0,0,0,.7)" font-size="150" font-weight="800">0</text>
+  <text x="200" y="338" text-anchor="middle" fill="#a8d4f0" font-size="15" letter-spacing="3">km/h</text>
+  <path id="fillP" fill="none" stroke="#22c55e" stroke-width="19" stroke-linecap="round" style="filter:drop-shadow(0 5px 6px rgba(0,0,0,.65))"/>
+  <ellipse cx="200" cy="200" rx="188" ry="188" fill="url(#glass)"/>
+</svg>
+</div>
+
+
+
+
+<div id="landWrap">
+<svg viewBox="0 0 800 400" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="faceL" cx="50%" cy="58%" r="78%">
+      <stop offset="0%" stop-color="#14608f"/>
+      <stop offset="55%" stop-color="#0a3d63"/>
+      <stop offset="85%" stop-color="#05263f"/>
+      <stop offset="100%" stop-color="#02131f"/>
+    </radialGradient>
+    <linearGradient id="needleGradL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a5a00"/>
+      <stop offset="35%" stop-color="#ffc400"/>
+      <stop offset="55%" stop-color="#ffe27a"/>
+      <stop offset="100%" stop-color="#c47f00"/>
+    </linearGradient>
+    <radialGradient id="hubGradL" cx="36%" cy="30%" r="78%">
+      <stop offset="0%" stop-color="#ffe9a8"/>
+      <stop offset="45%" stop-color="#c99600"/>
+      <stop offset="100%" stop-color="#4a3200"/>
+    </radialGradient>
+    <linearGradient id="glassL" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="58%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glowL" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="0" y="0" width="800" height="400" fill="url(#faceL)"/>
+  <rect x="6" y="6" width="788" height="388" fill="none" stroke="rgba(0,0,0,.75)" stroke-width="10"/>
+  <rect x="13" y="13" width="774" height="374" fill="none" stroke="rgba(160,215,255,.28)" stroke-width="2"/>
+  <ellipse cx="400" cy="206" rx="330" ry="150" fill="rgba(30,110,190,.16)"/>
+  <ellipse cx="400" cy="196" rx="300" ry="132" fill="rgba(0,0,0,.18)"/>
+  <g id="ticksL"></g>
+  <text id="speedNumL" x="400" y="330" text-anchor="middle" fill="#ffffff" style="text-shadow:0 6px 0 rgba(0,0,0,.45),0 12px 26px rgba(0,0,0,.7)" font-size="210" font-weight="800">0</text>
+  <text x="400" y="386" text-anchor="middle" fill="#a8d4f0" font-size="20" letter-spacing="4">km/h</text>
+  <polyline id="fillL" fill="none" stroke="#22c55e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" style="filter:drop-shadow(0 5px 6px rgba(0,0,0,.65))" filter="url(#glowL)"/>
+  <rect x="0" y="0" width="800" height="400" fill="url(#glassL)"/>
+</svg>
+</div>
+<a id="ytBtn" href="https://www.youtube.com" aria-label="유튜브 열기"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></a>
+<div id="wakeDot" title="화면꺼짐방지"></div>
+<div id="limitSign" class="unknown" aria-label="지도 제한속도 참고">—</div><div id="roadState">GPS 확인 중</div><button id="sound" type="button">🔇 경고음</button>
+<script>
+const MAX=260,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
+const ticks=document.getElementById('ticks'),outer=document.getElementById('outerTicks');
+function polar(r,deg){const a=(deg-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)];}
+function line(parent,x1,y1,x2,y2,stroke,w,op){
+  const l=document.createElementNS(NS,'line');
+  l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+  l.setAttribute('stroke',stroke);l.setAttribute('stroke-width',w);
+  l.setAttribute('stroke-linecap','round');if(op)l.setAttribute('opacity',op);
+  parent.appendChild(l);
+}
+for(let v=0;v<=MAX;v+=10){
+  const deg=START+SWEEP*v/MAX,major=v%20===0;
+  const [x1,y1]=polar(major?138:144,deg),[x2,y2]=polar(152,deg);
+  line(ticks,x1,y1,x2,y2,'#cfeaff',major?3:1.6,major?1:.7);
+  if(major){
+    const [tx,ty]=polar(120,deg);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',tx);t.setAttribute('y',ty+5);
+    t.setAttribute('text-anchor','middle');t.setAttribute('fill','#eaf6ff');
+    t.setAttribute('font-size','15');t.setAttribute('font-weight','600');
+    t.textContent=v;ticks.appendChild(t);
+  }
+}
+for(let i=0;i<=40;i++){
+  const deg=START+SWEEP*i/40;
+  const [x1,y1]=polar(176,deg),[x2,y2]=polar(184,deg);
+  line(outer,x1,y1,x2,y2,i%10===0?'#ffc400':'#7db8e8',i%10===0?3:1.5,.85);
+}
+const fillP=document.getElementById('fillP'),fillL=document.getElementById('fillL');
+function speedColor(v){
+  const stops=[[0,[34,197,94]],[60,[132,204,22]],[100,[250,204,21]],[140,[249,115,22]],[180,[239,68,68]],[260,[220,38,38]]];
+  for(let i=1;i<stops.length;i++){
+    if(v<=stops[i][0]){
+      const [v0,c0]=stops[i-1],[v1,c1]=stops[i],t=(v-v0)/(v1-v0);
+      return `rgb(${c0.map((c,j)=>Math.round(c+(c1[j]-c)*t)).join(',')})`;
+    }
+  }
+  return 'rgb(220,38,38)';
+}
+function arcPath(v){
+  if(v<=0.5)return '';
+  const a0=START,a1=START+SWEEP*Math.min(v,MAX)/MAX,r=158;
+  const p0=polar(r,a0),p1=polar(r,a1);
+  return `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 ${a1-a0>180?1:0} 1 ${p1[0]} ${p1[1]}`;
+}
+
+
+const ticksL=document.getElementById('ticksL');
+// 눈금을 화면 가장자리 둘레에 균일 간격으로 배치
+function perimeterPoints(inset){
+  const pts=[];
+  const x0=inset,x1=800-inset-56,y0=inset,y1=400-inset;
+  for(let x=x0;x<=x1;x+=4)pts.push([x,y0]);
+  for(let y=y0;y<=y1;y+=4)pts.push([x1,y]);
+  for(let x=x1;x>=x0;x-=4)pts.push([x,y1]);
+  for(let y=y1;y>=y0;y-=4)pts.push([x0,y]);
+  return pts;
+}
+function pointAtFraction(pts,frac){
+  let total=0;const segs=[];
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length];
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push(d);total+=d;
+  }
+  let target=frac*total;
+  for(let i=0;i<pts.length;i++){
+    if(target<=segs[i]){
+      const a=pts[i],b=pts[(i+1)%pts.length],t=segs[i]?target/segs[i]:0;
+      return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    }
+    target-=segs[i];
+  }
+  return pts[0];
+}
+// 시작점: 왼쪽 아래 모서리에서 둘레의 6% 지점, 끝점: 오른쪽 아래에서 대칭
+const START_FRAC=0.78, END_FRAC=0.78+0.72;
+const outerPts=perimeterPoints(14), innerPts=perimeterPoints(46), labelPts=perimeterPoints(78);
+const tickAngles={};
+for(let v=0;v<=MAX;v+=10){
+  const frac=START_FRAC+(END_FRAC-START_FRAC)*v/MAX;
+  const [x2,y2]=pointAtFraction(outerPts,frac%1);
+  const [x1,y1]=pointAtFraction(innerPts,frac%1);
+  const red=v===30;
+  line(ticksL,x1,y1,x2,y2,red?'#ff3b30':'#cfeaff',v%20===0?4:2,v%20===0?1:.7);
+  tickAngles[v]=Math.atan2(x2-400,-(y2-206))*180/Math.PI;
+  if(v%20===0||red){
+    const [tx,ty]=pointAtFraction(labelPts,frac%1);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',tx);t.setAttribute('y',ty+7);
+    t.setAttribute('text-anchor','middle');t.setAttribute('fill',red?'#ff3b30':'#eaf6ff');
+    t.setAttribute('font-size','21');t.setAttribute('font-weight',red?'800':'600');
+    t.textContent=v;ticksL.appendChild(t);
+  }
+}
+function angleForSpeed(v){
+  const lo=Math.floor(v/10)*10, hi=Math.min(lo+10,MAX);
+  if(lo===hi)return tickAngles[lo];
+  let a0=tickAngles[lo],a1=tickAngles[hi];
+  if(a1<a0)a1+=360;
+  return a0+(a1-a0)*(v-lo)/10;
+}
+
+let target=0,shown=0;
+function animate(){
+  shown+=(target-shown)*0.12;
+  if(Math.abs(target-shown)<0.05)shown=target;
+  const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
+  fillP.setAttribute('d',arcPath(shown));
+  fillP.setAttribute('stroke',speedColor(shown));
+  document.getElementById('speedNum').textContent=validSpeed?Math.round(shown):'—';
+  const f=START_FRAC+(END_FRAC-START_FRAC)*Math.min(shown,MAX)/MAX;
+  let pts='';
+  for(let ff=START_FRAC;ff<=f;ff+=0.004){const q=pointAtFraction(outerPts,ff%1);pts+=q[0].toFixed(1)+','+q[1].toFixed(1)+' ';}
+  const qe=pointAtFraction(outerPts,f%1);pts+=qe[0].toFixed(1)+','+qe[1].toFixed(1);
+  fillL.setAttribute('points',shown>0.5?pts:'');
+  fillL.setAttribute('stroke',speedColor(shown));
+  document.getElementById('speedNumL').textContent=validSpeed?Math.round(shown):'—';
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+/* ROAD_ENGINE */
+
+const TILE_DEG=0.10, ROAD_DATA='roadtiles-v2', DATA_DATE='2026-12-22';
+const tileIndex=(a)=>Math.floor(a/TILE_DEG+1e-8);
+function tileKey(lat,lon){return tileIndex(lat)+'_'+tileIndex(lon)}
+function angularDiff(a,b){return Math.abs(((a-b+540)%360)-180)}
+function nearSegment(lat,lon,a,b,c,d){
+ const k=111195, sx=k*Math.cos(lat*Math.PI/180);
+ const x1=(b-lon)*sx,y1=(a-lat)*k,x2=(d-lon)*sx,y2=(c-lat)*k;
+ const dx=x2-x1,dy=y2-y1,den=dx*dx+dy*dy;
+ if(den<0.05)return null;
+ const t=Math.max(0,Math.min(1,-(x1*dx+y1*dy)/den));
+ const dist=Math.hypot(x1+t*dx,y1+t*dy);
+ const bearing=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+ return {dist,bearing};
+}
+// rows [id, direction(0 both,1 forward,-1 reverse), forwardLimit, reverseLimit, coordinates [lat*1e5,lon*1e5...]]
+function matchRoad(rows,fix){
+ if(!fix||!Number.isFinite(fix.accuracy)||fix.accuracy>25||!Number.isFinite(fix.heading)||fix.kmh<8)return null;
+ const limitDist=Math.min(26,Math.max(11,fix.accuracy*0.7+5));
+ const candidates=new Map();
+ for(const row of rows){
+  const [id,oneway,fl,rl,coords]=row;
+  for(let i=0;i+3<coords.length;i+=2){
+   const m=nearSegment(fix.lat,fix.lon,coords[i]/1e5,coords[i+1]/1e5,coords[i+2]/1e5,coords[i+3]/1e5);
+   if(!m||m.dist>limitDist)continue;
+   const forward=angularDiff(fix.heading,m.bearing),reverse=angularDiff(fix.heading,(m.bearing+180)%360);
+   const allowF=oneway!==-1,allowR=oneway!==1;
+   const facing=allowF&&(!allowR||forward<=reverse);
+   const angle=facing?forward:reverse;
+   if(angle>45)continue;
+   const score=m.dist+angle*0.25;
+   const limit=facing?fl:rl;
+   const cand={id,score,dist:m.dist,limit:limit>0?limit:null};
+   const old=candidates.get(id);if(!old||old.score>score)candidates.set(id,cand);
+  }
+ }
+ const cs=[...candidates.values()].sort((a,b)=>a.score-b.score);
+ if(!cs.length||!cs[0].limit)return null;
+ const best=cs[0],margin=Math.max(5,fix.accuracy*0.35);
+ // If neighboring roads or ramps plausibly match with different/unknown limits, show unknown.
+ if(cs.slice(1).some(o=>o.score-best.score<margin&&o.limit!==best.limit))return null;
+ return best;
+}
+
+/* ROAD_APP */
+
+let watchId=null,wakeLock=null,lastFix=null,previousGoodFix=null,currentRoad=null,validSpeed=false;
+let soundOn=false,audioCtx=null,overSince=0,lastBeep=0,warningActive=false;
+const sign=document.getElementById('limitSign'),statusEl=document.getElementById('roadState'),soundBtn=document.getElementById('sound');
+const roadTiles=new Map(),loading=new Map(),retryAfter=new Map();
+const baseStatus=(msg)=>{statusEl.replaceChildren(document.createTextNode(msg),document.createElement('br'));const link=document.createElement('a');link.href='https://www.openstreetmap.org/copyright';link.textContent='© OpenStreetMap · '+DATA_DATE+' · 경기 남서부 시험';statusEl.appendChild(link)};
+function unknown(msg){currentRoad=null;sign.textContent='—';sign.classList.add('unknown');sign.classList.remove('over');statusEl.classList.remove('warn');baseStatus(msg);warningActive=false;overSince=0}
+function beep(){
+ if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+ try{const osc=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;osc.frequency.value=660;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.055,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.24);osc.connect(g);g.connect(audioCtx.destination);osc.start(t);osc.stop(t+.25)}catch{}
+}
+soundBtn.addEventListener('click',async()=>{
+ if(soundOn){soundOn=false;soundBtn.textContent='🔇 경고음';return}
+ try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error();audioCtx=audioCtx||new C();await audioCtx.resume();soundOn=audioCtx.state==='running';soundBtn.textContent=soundOn?'🔊 경고음':'🔇 경고음'}catch{soundOn=false;soundBtn.textContent='경고음 사용 불가'}
+});
+function updateWarning(fix,road){
+ const now=Date.now(),newRoad=!currentRoad||currentRoad.id!==road.id||currentRoad.limit!==road.limit;
+ if(newRoad){overSince=0;warningActive=false}
+ currentRoad=road;sign.textContent=road.limit;sign.classList.remove('unknown');
+ const above=fix.kmh>road.limit;
+ if(!above){overSince=0;warningActive=false}else if(!overSince){overSince=now}
+ if(above&&now-overSince>=800){warningActive=true}
+ sign.classList.toggle('over',above);statusEl.classList.toggle('warn',above);
+ baseStatus(above?'감속하세요 · 지도 제한속도 참고':'제한속도 참고 · 표지판 우선');
+ if(warningActive&&now-lastBeep>8000){beep();lastBeep=now}
+}
+function tilesNear(fix){
+ // 90m around the current fix, no exact GPS coordinates are transmitted.
+ let k=new Set();for(const dy of [-.001,0,.001])for(const dx of [-.0013,0,.0013])k.add(tileKey(fix.lat+dy,fix.lon+dx));
+ return [...k];
+}
+const MICRO=0.002;
+function micro(v){return Math.floor(v/MICRO)}
+function makeGrid(rows){
+ const grid=new Map();
+ for(const row of rows){
+  const c=row[4];let minLat=Infinity,maxLat=-Infinity,minLon=Infinity,maxLon=-Infinity;
+  for(let i=0;i<c.length;i+=2){minLat=Math.min(minLat,c[i]/1e5);maxLat=Math.max(maxLat,c[i]/1e5);minLon=Math.min(minLon,c[i+1]/1e5);maxLon=Math.max(maxLon,c[i+1]/1e5)}
+  for(let y=micro(minLat);y<=micro(maxLat);y++)for(let x=micro(minLon);x<=micro(maxLon);x++){const k=y+'_'+x;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(row)}
+ }
+ return grid;
+}
+function nearRows(grid,fix){
+ const rows=new Set();for(let y=micro(fix.lat-.0004);y<=micro(fix.lat+.0004);y++)for(let x=micro(fix.lon-.0005);x<=micro(fix.lon+.0005);x++)for(const r of grid.get(y+'_'+x)||[])rows.add(r);return [...rows];
+}
+const coverage=new Set(["370_1266","370_1267","370_1268","370_1269","370_1270","370_1271","370_1272","371_1266","371_1267","371_1268","371_1269","371_1270","371_1271","371_1272","372_1266","372_1267","372_1268","372_1269","372_1270","372_1271","372_1272","373_1266","373_1267","373_1268","373_1269","373_1270","373_1271","373_1272","374_1266","374_1267","374_1268","374_1269","374_1270","374_1271","374_1272"]);
+async function getTile(key){
+ if(!coverage.has(key))return null;
+ if(roadTiles.has(key))return roadTiles.get(key);
+ if(loading.has(key))return loading.get(key);
+ if(Date.now()<(retryAfter.get(key)||0))return null;
+ const p=(async()=>{
+  try{
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
+   let r,encoded;try{r=await fetch('./'+ROAD_DATA+'/'+key+'.txt',{signal:ctl.signal,cache:'force-cache'});if(!r.ok)throw Error('HTTP '+r.status);encoded=await r.text()}finally{clearTimeout(timer)}
+   const bytes=Uint8Array.from(atob(encoded.trim()),c=>c.charCodeAt(0));
+   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+   const rows=await new Response(stream).json();if(!Array.isArray(rows))throw Error('data');
+   const grid=makeGrid(rows);
+   roadTiles.set(key,grid);if(roadTiles.size>8)roadTiles.delete(roadTiles.keys().next().value);
+   return grid;
+  }catch{retryAfter.set(key,Date.now()+20000);return null}finally{loading.delete(key)}
+ })();loading.set(key,p);return p;
+}
+let matching=false;
+async function evaluateFix(){
+ if(matching)return;matching=true;
+ try{
+  let fix=lastFix;if(!fix||Date.now()-fix.at>5000){unknown('GPS 신호 없음');return}
+  if(!Number.isFinite(fix.heading)||fix.accuracy>25||fix.kmh<8){unknown('GPS·주행 방향 확인 중');return}
+  const keys=tilesNear(fix);
+  if(!coverage.has(tileKey(fix.lat,fix.lon))){unknown('이 지역 지도 미지원');return}
+  const results=await Promise.all(keys.map(getTile));
+  if(lastFix!==fix){fix=lastFix;if(!fix||Date.now()-fix.at>5000||tilesNear(fix).some(k=>!keys.includes(k)))return}
+  if(!validSpeed||!fix||Date.now()-fix.at>5000){unknown('GPS 신호 없음');return}
+  // Do not guess at coverage boundaries or when a tile has failed.
+  if(results.some(r=>r===null)){unknown('지도 데이터 없음/미수신');return}
+  const rows=results.flatMap(g=>nearRows(g,fix));
+  const road=matchRoad(rows,fix);
+  if(road)updateWarning(fix,road);else unknown('제한속도 미확인');
+ }finally{matching=false}
+}
+function headingBetween(a,b){
+ const dy=b.lat-a.lat,dx=(b.lon-a.lon)*Math.cos(b.lat*Math.PI/180);
+ return (Math.atan2(dx,dy)*180/Math.PI+360)%360
+}
+function haversine(a,b){
+ const dy=(b.lat-a.lat)*111195,dx=(b.lon-a.lon)*111195*Math.cos(b.lat*Math.PI/180);
+ return Math.hypot(dx,dy)
+}
+async function keepAwake(){
+ try{
+  if(wakeLock&&!wakeLock.released)return;
+  if(document.visibilityState!=='visible'||!navigator.wakeLock)return;
+  wakeLock=await navigator.wakeLock.request('screen');document.getElementById('wakeDot').classList.add('on');
+  wakeLock.addEventListener('release',()=>document.getElementById('wakeDot').classList.remove('on'));
+ }catch{}
+}
+function noGPS(message){validSpeed=false;lastFix=null;previousGoodFix=null;target=0;unknown(message)}
+function startGPS(){
+ if(!navigator.geolocation){noGPS('GPS 미지원');return}
+ watchId=navigator.geolocation.watchPosition(pos=>{
+  const c=pos.coords,now=Date.now();
+  if(now-pos.timestamp>5000||!Number.isFinite(c.accuracy)||c.accuracy>50||!Number.isFinite(c.speed)||c.speed<0){noGPS('GPS 속도 미확인');return}
+  const fix={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,kmh:c.speed*3.6,heading:Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360?c.heading:null,at:pos.timestamp};
+  if(!Number.isFinite(fix.heading)&&previousGoodFix&&now-previousGoodFix.at<10000&&haversine(previousGoodFix,fix)>Math.max(12,previousGoodFix.accuracy+fix.accuracy))fix.heading=headingBetween(previousGoodFix,fix);
+  if(!previousGoodFix||now-previousGoodFix.at>9000||haversine(previousGoodFix,fix)>20)previousGoodFix=fix;
+  lastFix=fix;validSpeed=true;target=fix.kmh<1?0:fix.kmh;
+  if(currentRoad&&(!Number.isFinite(fix.heading)||fix.accuracy>25||fix.kmh<8))unknown('GPS·주행 방향 확인 중');
+  evaluateFix();
+ },err=>noGPS(err.code===1?'위치 권한을 허용해 주세요':'GPS 신호 없음'),{enableHighAccuracy:true,maximumAge:1000,timeout:10000});
+}
+setInterval(()=>{if(lastFix&&Date.now()-lastFix.at>5000)noGPS('GPS 신호 없음');else if(lastFix&&!matching)evaluateFix()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){noGPS('GPS 재확인 중');keepAwake()}else noGPS('화면 비활성 · 안내 중지')});
+document.addEventListener('touchstart',keepAwake,{passive:true});
+document.addEventListener('click',keepAwake);
+unknown('GPS 신호를 찾는 중…');keepAwake();startGPS();
+
+</script>
+</body>
+</html>
