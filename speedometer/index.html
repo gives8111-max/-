@@ -241,7 +241,16 @@ function haversine(a,b){
   const h=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));
 }
-async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+async function keepAwake(){
+  try{
+    if(wakeLock&&!wakeLock.released)return;
+    wakeLock=await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release',()=>{if(document.visibilityState==='visible')setTimeout(keepAwake,500);});
+  }catch(e){}
+}
+keepAwake();
+document.addEventListener('touchstart',keepAwake,{passive:true});
+document.addEventListener('click',keepAwake);
 function startGPS(){
   if(watchId!==null){
     navigator.geolocation.clearWatch(watchId);watchId=null;target=0;
@@ -271,7 +280,7 @@ function startGPS(){
 }
 startGPS();
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&watchId!==null)keepAwake();
+  if(document.visibilityState==='visible')keepAwake();
 });
 </script>
 </body>
