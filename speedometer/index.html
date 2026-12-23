@@ -5,120 +5,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>아날로그 속도계</title>
+<title>미니 스타일 속도계</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:radial-gradient(130% 100% at 50% 110%,#0a2a7a 0%,#061a4d 38%,#030b26 68%,#01040f 100%);color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
-#cluster{display:flex;gap:2vw;align-items:center;justify-content:center;width:100%;padding:0 2vw}
-.gauge{width:min(46vw,72dvh);aspect-ratio:1;filter:drop-shadow(0 0 26px rgba(40,110,255,.45))}
+body{background:radial-gradient(120% 90% at 50% 0%,#0d3d5c 0%,#062238 55%,#020d18 100%);color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+#gaugeWrap{width:min(96vw,78dvh);aspect-ratio:1;filter:drop-shadow(0 18px 30px rgba(0,0,0,.7))}
 svg{width:100%;height:100%;display:block}
-#digital{text-align:center;margin-top:6px}
-#speedNum{font-size:56px;font-weight:200;letter-spacing:2px;line-height:1;text-shadow:0 0 18px rgba(90,160,255,.8)}
-#speedUnit{font-size:15px;color:#9db8e8;margin-left:6px}
-#info{display:flex;gap:26px;margin-top:12px;color:#8fa8d8;font-size:14px}
-#info b{color:#e6efff;font-weight:600}
-#status{margin-top:10px;font-size:13px;color:#5f76a8}
-#startBtn{margin-top:16px;background:linear-gradient(180deg,#123a8f,#081f52);color:#eaf2ff;border:1px solid #2c5cc4;border-radius:999px;padding:12px 38px;font-size:16px;box-shadow:0 0 18px rgba(40,110,255,.5),inset 0 1px 0 rgba(255,255,255,.35)}
-#startBtn:active{background:linear-gradient(180deg,#0d2c6e,#05163d)}
-@media (orientation:portrait){
-  #cluster{flex-direction:column;gap:0}
-  .gauge{width:min(88vw,40dvh)}
-  #rpmGauge{width:min(52vw,24dvh);margin-top:-3dvh;opacity:.92}
-}
+#info{display:flex;gap:26px;margin-top:10px;color:#8fb8d8;font-size:14px}
+#info b{color:#eaf6ff;font-weight:600}
+#status{margin-top:8px;font-size:13px;color:#5f87a8}
+#startBtn{margin-top:14px;background:linear-gradient(180deg,#14507a,#0a2c47);color:#eaf6ff;border:1px solid #2c74a8;border-radius:999px;padding:12px 38px;font-size:16px;box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+#startBtn:active{background:linear-gradient(180deg,#0d3d5c,#061f33)}
+a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 </style>
 </head>
 <body>
-<div id="cluster">
-  <div class="gauge" id="speedGauge"></div>
-  <div class="gauge" id="rpmGauge"></div>
+<div id="gaugeWrap">
+<svg viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="face" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#14608f"/>
+      <stop offset="55%" stop-color="#0a3d63"/>
+      <stop offset="85%" stop-color="#05263f"/>
+      <stop offset="100%" stop-color="#02131f"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="58%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="200" cy="200" r="197" fill="#0a0a0c"/>
+  <circle cx="200" cy="200" r="190" fill="url(#face)"/>
+  <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(140,210,255,.35)" stroke-width="1.5"/>
+  <g id="outerTicks"></g>
+  <g id="ticks"></g>
+  <text id="speedNum" x="200" y="96" text-anchor="middle" fill="#ffffff" font-size="58" font-weight="300">0</text>
+  <text x="200" y="118" text-anchor="middle" fill="#a8d4f0" font-size="14">km/h</text>
+  <text x="200" y="312" text-anchor="middle" fill="#a8d4f0" font-size="13" letter-spacing="3">TOTAL</text>
+  <text id="tripText" x="200" y="334" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="600">00000 km</text>
+  <g id="needleShadow" opacity="0.4">
+    <line x1="203" y1="204" x2="203" y2="104" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g id="needle" filter="url(#glow)">
+    <line x1="200" y1="200" x2="200" y2="100" stroke="#ffc400" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <circle cx="200" cy="200" r="9" fill="#0a3d63" stroke="#ffc400" stroke-width="2"/>
+  <ellipse cx="200" cy="200" rx="188" ry="188" fill="url(#glass)"/>
+</svg>
 </div>
-<div id="digital"><span id="speedNum">0</span><span id="speedUnit">km/h</span></div>
 <div id="info">
   <span>최고 <b id="maxSpeed">0</b></span>
   <span>거리 <b id="tripDist">0.00</b> km</span>
   <span>GPS <b id="gpsAcc">-</b></span>
 </div>
-<div id="status">GPS 신호 찾는 중… · RPM은 OBD 어댑터 연결 후</div>
+<div id="status">GPS 신호 찾는 중…</div>
+
 
 <script>
-const NS='http://www.w3.org/2000/svg';
-function el(name,attrs,parent){const e=document.createElementNS(NS,name);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
-function makeGauge(mountId,max,step,labelStep,unit,redFrom){
-  const START=-120,SWEEP=240;
-  const svg=el('svg',{viewBox:'0 0 400 400'});
-  const defs=el('defs',{},svg);
-  const gid=mountId;
-  defs.innerHTML=`
-   <radialGradient id="face${gid}" cx="50%" cy="62%" r="72%">
-     <stop offset="0%" stop-color="#1c5cff"/>
-     <stop offset="42%" stop-color="#0d34a8"/>
-     <stop offset="75%" stop-color="#061a5c"/>
-     <stop offset="100%" stop-color="#020a2e"/>
-   </radialGradient>
-   <linearGradient id="ring${gid}" x1="0" y1="0" x2="0" y2="1">
-     <stop offset="0%" stop-color="#cfe2ff"/>
-     <stop offset="30%" stop-color="#5f83c4"/>
-     <stop offset="55%" stop-color="#22355e"/>
-     <stop offset="80%" stop-color="#0d1836"/>
-     <stop offset="100%" stop-color="#7d9cd6"/>
-   </linearGradient>
-   <radialGradient id="hub${gid}" cx="38%" cy="32%" r="78%">
-     <stop offset="0%" stop-color="#d7e6ff"/>
-     <stop offset="45%" stop-color="#5a76ad"/>
-     <stop offset="100%" stop-color="#101f42"/>
-   </radialGradient>
-   <linearGradient id="glass${gid}" x1="0" y1="0" x2="0.7" y2="1">
-     <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
-     <stop offset="40%" stop-color="#ffffff" stop-opacity="0.04"/>
-     <stop offset="58%" stop-color="#ffffff" stop-opacity="0"/>
-   </linearGradient>
-   <filter id="glow${gid}" x="-40%" y="-40%" width="180%" height="180%">
-     <feGaussianBlur stdDeviation="4" result="b"/>
-     <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-   </filter>`;
-  el('circle',{cx:200,cy:200,r:194,fill:`url(#ring${gid})`},svg);
-  el('circle',{cx:200,cy:200,r:186,fill:`url(#face${gid})`},svg);
-  el('circle',{cx:200,cy:200,r:186,fill:'none',stroke:'rgba(140,190,255,.55)','stroke-width':1.5},svg);
-  el('circle',{cx:200,cy:200,r:172,fill:'none',stroke:'rgba(120,175,255,.28)','stroke-width':9},svg);
-  const polar=(r,deg)=>{const a=(deg-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)];};
-  for(let v=0;v<=max;v+=step){
-    const deg=START+SWEEP*v/max, major=v%labelStep===0;
-    const [x1,y1]=polar(major?148:156,deg),[x2,y2]=polar(166,deg);
-    el('line',{x1,y1,x2,y2,stroke:v>=redFrom?'#ff4d4d':'#ffffff','stroke-width':major?4:2,'stroke-linecap':'round',opacity:major?1:.75},svg);
-    if(major){
-      const [tx,ty]=polar(124,deg);
-      const t=el('text',{x:tx,y:ty+7,'text-anchor':'middle',fill:v>=redFrom?'#ff8080':'#ffffff','font-size':22,'font-weight':600},svg);
-      t.textContent=v;
-    }
-  }
-  const u=el('text',{x:200,y:298,'text-anchor':'middle',fill:'#b9d2ff','font-size':17,'letter-spacing':4},svg);
-  u.textContent=unit;
-  const shadow=el('g',{opacity:.4},svg);
-  el('polygon',{points:'198,214 206,214 203.5,70 200.5,70',fill:'#000'},shadow);
-  const needle=el('g',{filter:`url(#glow${gid})`},svg);
-  el('polygon',{points:'196.8,214 203.2,214 201.2,58 198.8,58',fill:'#ffffff'},needle);
-  el('polygon',{points:'197,214 203,214 202,236 198,236',fill:'#cfe0ff'},needle);
-  el('circle',{cx:200,cy:200,r:18,fill:`url(#hub${gid})`,stroke:'rgba(0,0,0,.6)','stroke-width':1.5},svg);
-  el('circle',{cx:200,cy:200,r:6.5,fill:'#dceaff'},svg);
-  el('ellipse',{cx:200,cy:200,rx:184,ry:184,fill:`url(#glass${gid})`},svg);
-  document.getElementById(mountId).appendChild(svg);
-  let shown=0;
-  return function set(value){
-    shown+=(value-shown)*0.12;
-    if(Math.abs(value-shown)<0.02)shown=value;
-    const deg=START+SWEEP*Math.min(Math.max(shown,0),max)/max;
-    needle.setAttribute('transform',`rotate(${deg} 200 200)`);
-    shadow.setAttribute('transform',`rotate(${deg} 200 200) translate(3 4)`);
-    return shown;
-  };
+const MAX=260,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
+const ticks=document.getElementById('ticks'),outer=document.getElementById('outerTicks');
+function polar(r,deg){const a=(deg-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)];}
+function line(parent,x1,y1,x2,y2,stroke,w,op){
+  const l=document.createElementNS(NS,'line');
+  l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+  l.setAttribute('stroke',stroke);l.setAttribute('stroke-width',w);
+  l.setAttribute('stroke-linecap','round');if(op)l.setAttribute('opacity',op);
+  parent.appendChild(l);
 }
-const setSpeed=makeGauge('speedGauge',240,10,20,'km/h',999);
-const setRpm=makeGauge('rpmGauge',8,0.5,1,'x1000 rpm',6.5);
-let target=0;
+for(let v=0;v<=MAX;v+=10){
+  const deg=START+SWEEP*v/MAX,major=v%20===0;
+  const [x1,y1]=polar(major?138:144,deg),[x2,y2]=polar(152,deg);
+  line(ticks,x1,y1,x2,y2,'#cfeaff',major?3:1.6,major?1:.7);
+  if(major){
+    const [tx,ty]=polar(120,deg);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',tx);t.setAttribute('y',ty+5);
+    t.setAttribute('text-anchor','middle');t.setAttribute('fill','#eaf6ff');
+    t.setAttribute('font-size','15');t.setAttribute('font-weight','600');
+    t.textContent=v;ticks.appendChild(t);
+  }
+}
+for(let i=0;i<=40;i++){
+  const deg=START+SWEEP*i/40;
+  const [x1,y1]=polar(176,deg),[x2,y2]=polar(184,deg);
+  line(outer,x1,y1,x2,y2,i%10===0?'#ffc400':'#7db8e8',i%10===0?3:1.5,.85);
+}
+const needle=document.getElementById('needle'),shadow=document.getElementById('needleShadow');
+let target=0,shown=0;
 function animate(){
-  const s=setSpeed(target);
-  setRpm(0);
-  document.getElementById('speedNum').textContent=Math.round(s);
+  shown+=(target-shown)*0.12;
+  if(Math.abs(target-shown)<0.05)shown=target;
+  const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
+  needle.setAttribute('transform',`rotate(${deg} 200 200)`);
+  shadow.setAttribute('transform',`rotate(${deg} 200 200)`);
+  document.getElementById('speedNum').textContent=Math.round(shown);
   requestAnimationFrame(animate);
 }
 animate();
@@ -151,10 +136,11 @@ function startGPS(){
       const d=haversine(lastPos,p);
       if(d<200)tripM+=d;
       document.getElementById('tripDist').textContent=(tripM/1000).toFixed(2);
+      document.getElementById('tripText').textContent=String(Math.round(tripM/1000)).padStart(5,'0')+' km';
     }
     lastPos=p;
     document.getElementById('gpsAcc').textContent='±'+Math.round(c.accuracy)+'m';
-    statusEl.textContent='측정 중 · RPM은 OBD 어댑터 연결 후';
+    statusEl.textContent='측정 중';
   },err=>{
     statusEl.textContent=err.code===1?'위치 권한을 허용해 주세요':'GPS 신호를 받을 수 없습니다';
   },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
