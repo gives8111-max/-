@@ -26,6 +26,8 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 #ytBtn{display:none;position:absolute;right:12px;top:18%;width:44px;height:44px;border-radius:50%;background:rgba(255,0,0,.88);align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.55);z-index:5;text-decoration:none}
 #ytBtn svg{width:20px;height:20px}
 @media (orientation:landscape){#ytBtn{display:flex}}
+#wakeDot{position:fixed;left:12px;bottom:12px;width:12px;height:12px;border-radius:50%;background:#ff3b30;z-index:9;box-shadow:0 0 8px rgba(0,0,0,.6)}
+#wakeDot.on{background:#22c55e}
 </style>
 </head>
 <body>
@@ -120,6 +122,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 </svg>
 </div>
 <a id="ytBtn" href="https://www.youtube.com" aria-label="유튜브 열기"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></a>
+<div id="wakeDot" title="화면꺼짐방지"></div>
 <script>
 const MAX=260,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
 const ticks=document.getElementById('ticks'),outer=document.getElementById('outerTicks');
@@ -252,7 +255,8 @@ async function keepAwake(){
   try{
     if(wakeLock&&!wakeLock.released)return;
     wakeLock=await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release',()=>{if(document.visibilityState==='visible')setTimeout(keepAwake,500);});
+    document.getElementById('wakeDot').classList.add('on');
+    wakeLock.addEventListener('release',()=>{document.getElementById('wakeDot').classList.remove('on');if(document.visibilityState==='visible')setTimeout(keepAwake,500);});
   }catch(e){}
 }
 keepAwake();
