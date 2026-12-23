@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>아날로그 속도계</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a0c;color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+#gaugeWrap{width:min(94vw,94dvh);aspect-ratio:1;position:relative}
+svg{width:100%;height:100%;display:block}
+#digital{text-align:center;margin-top:-6%}
+#speedNum{font-size:64px;font-weight:200;letter-spacing:2px;line-height:1}
+#speedUnit{font-size:16px;color:#888;margin-left:6px}
+#info{display:flex;gap:28px;margin-top:14px;color:#999;font-size:14px}
+#info b{color:#ddd;font-weight:600}
+#status{margin-top:12px;font-size:13px;color:#666}
+#startBtn{margin-top:18px;background:#1c1c22;color:#fff;border:1px solid #333;border-radius:999px;padding:12px 34px;font-size:16px}
+#startBtn:active{background:#2a2a33}
+@media (orientation:landscape) and (max-height:600px){
+  body{flex-direction:row}
+  #gaugeWrap{width:min(96dvh,70vw)}
+  #side{display:flex;flex-direction:column;align-items:center}
+  #digital{margin-top:0}
+}
+</style>
+</head>
+<body>
+<div id="gaugeWrap">
+<svg viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="face" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#26262e"/>
+      <stop offset="70%" stop-color="#141418"/>
+      <stop offset="100%" stop-color="#0a0a0c"/>
+    </radialGradient>
+    <linearGradient id="needleGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#ff3b30"/>
+      <stop offset="100%" stop-color="#ff9500"/>
+    </linearGradient>
+  </defs>
+  <circle cx="200" cy="200" r="192" fill="url(#face)" stroke="#333" stroke-width="2"/>
+  <circle cx="200" cy="200" r="178" fill="none" stroke="#222" stroke-width="1"/>
+  <g id="ticks"></g>
+  <text x="200" y="292" text-anchor="middle" fill="#777" font-size="17" letter-spacing="4">km/h</text>
+  <g id="needle">
+    <polygon points="196,212 204,212 201.5,62 198.5,62" fill="url(#needleGrad)"/>
+  </g>
+  <circle cx="200" cy="200" r="17" fill="#1c1c22" stroke="#444" stroke-width="2"/>
+  <circle cx="200" cy="200" r="6" fill="#555"/>
+</svg>
+</div>
+<div id="side">
+  <div id="digital"><span id="speedNum">0</span><span id="speedUnit">km/h</span></div>
+  <div id="info">
+    <span>최고 <b id="maxSpeed">0</b></span>
+    <span>거리 <b id="tripDist">0.00</b> km</span>
+    <span>GPS <b id="gpsAcc">-</b></span>
+  </div>
+  <div id="status">시작을 누르면 GPS 속도를 측정합니다</div>
+  <button id="startBtn">시작</button>
+</div>
+<script>
+const MAX=200, START=-120, SWEEP=240;
+const ticks=document.getElementById('ticks');
+const NS='http://www.w3.org/2000/svg';
+function polar(r,deg){const a=(deg-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)];}
+for(let v=0;v<=MAX;v+=10){
+  const deg=START+SWEEP*v/MAX, major=v%20===0;
+  const [x1,y1]=polar(major?150:158,deg),[x2,y2]=polar(168,deg);
+  const line=document.createElementNS(NS,'line');
+  line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+  line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+  line.setAttribute('stroke',v>=160?'#ff3b30':(major?'#eee':'#666'));
+  line.setAttribute('stroke-width',major?3.5:1.8);
+  line.setAttribute('stroke-linecap','round');
+  ticks.appendChild(line);
+  if(major){
+    const [tx,ty]=polar(126,deg);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',tx);t.setAttribute('y',ty+7);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('fill',v>=160?'#ff6b60':'#ddd');
+    t.setAttribute('font-size','21');t.setAttribute('font-weight','600');
+    t.textContent=v;ticks.appendChild(t);
+  }
+}
+const needle=document.getElementById('needle');
+let target=0, shown=0;
+function animate(){
+  shown+=(target-shown)*0.12;
+  if(Math.abs(target-shown)<0.05)shown=target;
+  const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
+  needle.setAttribute('transform',`rotate(${deg} 200 200)`);
+  document.getElementById('speedNum').textContent=Math.round(shown);
+  requestAnimationFrame(animate);
+}
+animate();
+
+let watchId=null, maxSpeed=0, tripM=0, lastPos=null, wakeLock=null;
+const btn=document.getElementById('startBtn'), statusEl=document.getElementById('status');
+function haversine(a,b){
+  const R=6371000,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+btn.addEventListener('click',()=>{
+  if(watchId!==null){
+    navigator.geolocation.clearWatch(watchId);watchId=null;target=0;
+    btn.textContent='시작';statusEl.textContent='정지됨';
+    if(wakeLock)wakeLock.release();
+    return;
+  }
+  if(!navigator.geolocation){statusEl.textContent='이 기기는 GPS를 지원하지 않습니다';return;}
+  btn.textContent='정지';statusEl.textContent='GPS 신호 찾는 중…';
+  keepAwake();
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    const c=pos.coords;
+    let kmh=(c.speed!=null&&c.speed>=0)?c.speed*3.6:0;
+    if(kmh<1)kmh=0;
+    target=kmh;
+    if(kmh>maxSpeed){maxSpeed=kmh;document.getElementById('maxSpeed').textContent=Math.round(maxSpeed);}
+    const p={lat:c.latitude,lon:c.longitude};
+    if(lastPos&&kmh>2){
+      const d=haversine(lastPos,p);
+      if(d<200)tripM+=d;
+      document.getElementById('tripDist').textContent=(tripM/1000).toFixed(2);
+    }
+    lastPos=p;
+    document.getElementById('gpsAcc').textContent='±'+Math.round(c.accuracy)+'m';
+    statusEl.textContent='측정 중';
+  },err=>{
+    statusEl.textContent=err.code===1?'위치 권한을 허용해 주세요':'GPS 신호를 받을 수 없습니다';
+  },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&watchId!==null)keepAwake();
+});
+</script>
+</body>
+</html>
