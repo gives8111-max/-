@@ -9,7 +9,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(120% 90% at 50% 0%,#0d3d5c 0%,#062238 55%,#020d18 100%);color:#fff;font-family:-apple-system,'Helvetica Neue',sans-serif;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;user-select:none}
-#gaugeWrap{width:min(98vw,98dvh);aspect-ratio:1;filter:drop-shadow(0 18px 30px rgba(0,0,0,.7))}
+#gaugeWrap{position:relative;z-index:2;width:min(98vw,98dvh);aspect-ratio:1;filter:drop-shadow(0 18px 30px rgba(0,0,0,.7))}
 svg{width:100%;height:100%;display:block}
 #info{display:flex;gap:26px;margin-top:10px;color:#8fb8d8;font-size:14px}
 #info b{color:#eaf6ff;font-weight:600}
@@ -17,10 +17,10 @@ svg{width:100%;height:100%;display:block}
 #startBtn{margin-top:14px;background:linear-gradient(180deg,#14507a,#0a2c47);color:#eaf6ff;border:1px solid #2c74a8;border-radius:999px;padding:12px 38px;font-size:16px;box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3)}
 #startBtn:active{background:linear-gradient(180deg,#0d3d5c,#061f33)}
 a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
-#landWrap{display:none;width:100vw;height:100dvh;position:relative}
+#landWrap{position:relative;z-index:2;display:none;width:100vw;height:100dvh;position:relative}
 #landWrap svg{width:100%;height:100%}
 @media (orientation:landscape){
-  #gaugeWrap{display:none}
+  #gaugeWrap{position:relative;z-index:2;display:none}
   #landWrap{display:block}
 }
 #ytBtn{display:none;position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,0,0,.88);align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.55);z-index:5;text-decoration:none}
@@ -30,6 +30,15 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 #wakeDot.on{background:#22c55e}
 #limitSign{position:fixed;left:14px;top:14px;width:58px;height:58px;border-radius:50%;background:#fff;border:7px solid #e11d2e;color:#111;font-size:24px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.55)}
 #limitSign.over{background:#ffe1e1}
+#jarvis{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#jarvis .ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+#jarvis .r1{width:118vmin;height:118vmin;border:2px dashed rgba(64,196,255,.35);animation:spin 40s linear infinite}
+#jarvis .r2{width:96vmin;height:96vmin;border:14px solid transparent;border-top-color:rgba(64,196,255,.5);border-bottom-color:rgba(64,196,255,.18);animation:spinR 18s linear infinite}
+#jarvis .r3{width:74vmin;height:74vmin;border:2px solid rgba(120,220,255,.22);border-left-color:rgba(120,220,255,.65);animation:spin 12s linear infinite}
+#jarvis .r4{width:52vmin;height:52vmin;background:radial-gradient(circle,rgba(64,196,255,.14),transparent 65%);animation:pulse 3s ease-in-out infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinR{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+@keyframes pulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
 </style>
 <style>
 #limitSign{display:flex;left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));width:54px;height:54px;font-size:23px}
@@ -38,8 +47,18 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 #roadState{display:none}
 #roadState.warn{color:#ffb0a9;font-weight:700} #roadState a{font-size:10px;color:#c9deeb;text-decoration:underline}
 #sound{position:fixed;right:max(9px,env(safe-area-inset-right));bottom:max(9px,env(safe-area-inset-bottom));z-index:10;color:#dbeaf4;background:#062338dc;border:1px solid #527d99;border-radius:14px;padding:9px 12px;font-size:12px}
+#jarvis{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#jarvis .ring{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+#jarvis .r1{width:118vmin;height:118vmin;border:2px dashed rgba(64,196,255,.35);animation:spin 40s linear infinite}
+#jarvis .r2{width:96vmin;height:96vmin;border:14px solid transparent;border-top-color:rgba(64,196,255,.5);border-bottom-color:rgba(64,196,255,.18);animation:spinR 18s linear infinite}
+#jarvis .r3{width:74vmin;height:74vmin;border:2px solid rgba(120,220,255,.22);border-left-color:rgba(120,220,255,.65);animation:spin 12s linear infinite}
+#jarvis .r4{width:52vmin;height:52vmin;background:radial-gradient(circle,rgba(64,196,255,.14),transparent 65%);animation:pulse 3s ease-in-out infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes spinR{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+@keyframes pulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
 </style></head>
 <body>
+<div id="jarvis"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="ring r4"></div></div>
 <div id="gaugeWrap">
 <svg viewBox="0 0 400 400">
   <defs>
