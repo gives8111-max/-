@@ -66,17 +66,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
   <g id="ticks"></g>
   <text id="speedNum" x="200" y="308" text-anchor="middle" fill="#ffffff" font-size="110" font-weight="800">0</text>
   <text x="200" y="338" text-anchor="middle" fill="#a8d4f0" font-size="15" letter-spacing="3">km/h</text>
-  <g id="needleShadow" opacity="0.45">
-    <polygon points="196,208 210,208 205,104 201,104" fill="#000"/>
-  </g>
-  <g id="needle" filter="url(#glow)">
-    <polygon points="193,206 207,206 202.5,96 197.5,96" fill="url(#needleGrad)"/>
-    <polygon points="200,206 207,206 202.5,96 200,96" fill="rgba(255,255,255,.35)"/>
-    <polygon points="194,206 206,206 204,232 196,232" fill="#8a5a00"/>
-  </g>
-  <circle cx="200" cy="200" r="17" fill="url(#hubGrad)" stroke="rgba(0,0,0,.65)" stroke-width="1.5"/>
-  <circle cx="200" cy="200" r="6.5" fill="#3a2a00"/>
-  <circle cx="195" cy="194" r="3" fill="rgba(255,255,255,.7)"/>
+  <path id="fillP" fill="none" stroke="#22c55e" stroke-width="15" stroke-linecap="round" filter="url(#glow)"/>
   <ellipse cx="200" cy="200" rx="188" ry="188" fill="url(#glass)"/>
 </svg>
 </div>
@@ -118,17 +108,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
   <g id="ticksL"></g>
   <text id="speedNumL" x="400" y="352" text-anchor="middle" fill="#ffffff" font-size="132" font-weight="800">0</text>
   <text x="400" y="386" text-anchor="middle" fill="#a8d4f0" font-size="20" letter-spacing="4">km/h</text>
-  <g id="needleShadowL" opacity="0.45">
-    <polygon points="396,214 410,214 405,40 401,40" fill="#000"/>
-  </g>
-  <g id="needleL" filter="url(#glowL)">
-    <polygon points="393,212 407,212 402.5,34 397.5,34" fill="url(#needleGradL)"/>
-    <polygon points="400,212 407,212 402.5,34 400,34" fill="rgba(255,255,255,.35)"/>
-    <polygon points="394,212 406,212 404,240 396,240" fill="#8a5a00"/>
-  </g>
-  <circle cx="400" cy="206" r="19" fill="url(#hubGradL)" stroke="rgba(0,0,0,.65)" stroke-width="1.5"/>
-  <circle cx="400" cy="206" r="7" fill="#3a2a00"/>
-  <circle cx="394" cy="199" r="3.4" fill="rgba(255,255,255,.7)"/>
+  <polyline id="fillL" fill="none" stroke="#22c55e" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" filter="url(#glowL)"/>
   <rect x="0" y="0" width="800" height="400" fill="url(#glassL)"/>
 </svg>
 </div>
@@ -162,7 +142,23 @@ for(let i=0;i<=40;i++){
   const [x1,y1]=polar(176,deg),[x2,y2]=polar(184,deg);
   line(outer,x1,y1,x2,y2,i%10===0?'#ffc400':'#7db8e8',i%10===0?3:1.5,.85);
 }
-const needle=document.getElementById('needle'),shadow=document.getElementById('needleShadow');
+const fillP=document.getElementById('fillP'),fillL=document.getElementById('fillL');
+function speedColor(v){
+  const stops=[[0,[34,197,94]],[60,[132,204,22]],[100,[250,204,21]],[140,[249,115,22]],[180,[239,68,68]],[260,[220,38,38]]];
+  for(let i=1;i<stops.length;i++){
+    if(v<=stops[i][0]){
+      const [v0,c0]=stops[i-1],[v1,c1]=stops[i],t=(v-v0)/(v1-v0);
+      return `rgb(${c0.map((c,j)=>Math.round(c+(c1[j]-c)*t)).join(',')})`;
+    }
+  }
+  return 'rgb(220,38,38)';
+}
+function arcPath(v){
+  if(v<=0.5)return '';
+  const a0=START,a1=START+SWEEP*Math.min(v,MAX)/MAX,r=158;
+  const p0=polar(r,a0),p1=polar(r,a1);
+  return `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 ${a1-a0>180?1:0} 1 ${p1[0]} ${p1[1]}`;
+}
 
 
 const ticksL=document.getElementById('ticksL');
@@ -219,18 +215,21 @@ function angleForSpeed(v){
   if(a1<a0)a1+=360;
   return a0+(a1-a0)*(v-lo)/10;
 }
-const needleL=document.getElementById('needleL'),shadowL=document.getElementById('needleShadowL');
 
 let target=0,shown=0;
 function animate(){
   shown+=(target-shown)*0.12;
   if(Math.abs(target-shown)<0.05)shown=target;
   const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
-  needle.setAttribute('transform',`rotate(${deg} 200 200)`);
-  shadow.setAttribute('transform',`rotate(${deg} 200 200)`);
+  fillP.setAttribute('d',arcPath(shown));
+  fillP.setAttribute('stroke',speedColor(shown));
   document.getElementById('speedNum').textContent=Math.round(shown);
-  needleL.setAttribute('transform',`rotate(${angleForSpeed(Math.min(shown,MAX))} 400 206)`);
-  shadowL.setAttribute('transform',`rotate(${angleForSpeed(Math.min(shown,MAX))} 400 206)`);
+  const f=START_FRAC+(END_FRAC-START_FRAC)*Math.min(shown,MAX)/MAX;
+  let pts='';
+  for(let ff=START_FRAC;ff<=f;ff+=0.004){const q=pointAtFraction(outerPts,ff%1);pts+=q[0].toFixed(1)+','+q[1].toFixed(1)+' ';}
+  const qe=pointAtFraction(outerPts,f%1);pts+=qe[0].toFixed(1)+','+qe[1].toFixed(1);
+  fillL.setAttribute('points',shown>0.5?pts:'');
+  fillL.setAttribute('stroke',speedColor(shown));
   document.getElementById('speedNumL').textContent=Math.round(shown);
   requestAnimationFrame(animate);
 }
