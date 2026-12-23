@@ -164,29 +164,60 @@ for(let i=0;i<=40;i++){
 }
 const needle=document.getElementById('needle'),shadow=document.getElementById('needleShadow');
 
+
 const ticksL=document.getElementById('ticksL');
-function edgePoint(deg,inset){
-  const a=(deg-90)*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);
-  let t=1e9;
-  if(dx>0.0001)t=Math.min(t,(800-inset-400)/dx);
-  if(dx<-0.0001)t=Math.min(t,(inset-400)/dx);
-  if(dy>0.0001)t=Math.min(t,(400-inset-206)/dy);
-  if(dy<-0.0001)t=Math.min(t,(inset-206)/dy);
-  return[400+dx*t,206+dy*t,t];
+// 눈금을 화면 가장자리 둘레에 균일 간격으로 배치
+function perimeterPoints(inset){
+  const pts=[];
+  const x0=inset,x1=800-inset,y0=inset,y1=400-inset;
+  for(let x=x0;x<=x1;x+=4)pts.push([x,y0]);
+  for(let y=y0;y<=y1;y+=4)pts.push([x1,y]);
+  for(let x=x1;x>=x0;x-=4)pts.push([x,y1]);
+  for(let y=y1;y>=y0;y-=4)pts.push([x0,y]);
+  return pts;
 }
+function pointAtFraction(pts,frac){
+  let total=0;const segs=[];
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length];
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push(d);total+=d;
+  }
+  let target=frac*total;
+  for(let i=0;i<pts.length;i++){
+    if(target<=segs[i]){
+      const a=pts[i],b=pts[(i+1)%pts.length],t=segs[i]?target/segs[i]:0;
+      return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    }
+    target-=segs[i];
+  }
+  return pts[0];
+}
+// 시작점: 왼쪽 아래 모서리에서 둘레의 6% 지점, 끝점: 오른쪽 아래에서 대칭
+const START_FRAC=0.78, END_FRAC=0.78+0.72;
+const outerPts=perimeterPoints(14), innerPts=perimeterPoints(46), labelPts=perimeterPoints(78);
+const tickAngles={};
 for(let v=0;v<=MAX;v+=10){
-  const deg=START+SWEEP*v/MAX,major=v%20===0;
-  const [x2,y2]=edgePoint(deg,14);
-  const [x1,y1]=edgePoint(deg,major?44:32);
-  line(ticksL,x1,y1,x2,y2,'#cfeaff',major?4:2,major?1:.7);
-  if(major){
-    const [tx,ty]=edgePoint(deg,72);
+  const frac=START_FRAC+(END_FRAC-START_FRAC)*v/MAX;
+  const [x2,y2]=pointAtFraction(outerPts,frac%1);
+  const [x1,y1]=pointAtFraction(innerPts,frac%1);
+  const red=v===30;
+  line(ticksL,x1,y1,x2,y2,red?'#ff3b30':'#cfeaff',v%20===0?4:2,v%20===0?1:.7);
+  tickAngles[v]=Math.atan2(x2-400,-(y2-206))*180/Math.PI;
+  if(v%20===0||red){
+    const [tx,ty]=pointAtFraction(labelPts,frac%1);
     const t=document.createElementNS(NS,'text');
     t.setAttribute('x',tx);t.setAttribute('y',ty+7);
-    t.setAttribute('text-anchor','middle');t.setAttribute('fill','#eaf6ff');
-    t.setAttribute('font-size','21');t.setAttribute('font-weight','600');
+    t.setAttribute('text-anchor','middle');t.setAttribute('fill',red?'#ff3b30':'#eaf6ff');
+    t.setAttribute('font-size','21');t.setAttribute('font-weight',red?'800':'600');
     t.textContent=v;ticksL.appendChild(t);
   }
+}
+function angleForSpeed(v){
+  const lo=Math.floor(v/10)*10, hi=Math.min(lo+10,MAX);
+  if(lo===hi)return tickAngles[lo];
+  let a0=tickAngles[lo],a1=tickAngles[hi];
+  if(a1<a0)a1+=360;
+  return a0+(a1-a0)*(v-lo)/10;
 }
 const needleL=document.getElementById('needleL'),shadowL=document.getElementById('needleShadowL');
 
@@ -198,8 +229,8 @@ function animate(){
   needle.setAttribute('transform',`rotate(${deg} 200 200)`);
   shadow.setAttribute('transform',`rotate(${deg} 200 200)`);
   document.getElementById('speedNum').textContent=Math.round(shown);
-  needleL.setAttribute('transform',`rotate(${deg} 400 206)`);
-  shadowL.setAttribute('transform',`rotate(${deg} 400 206)`);
+  needleL.setAttribute('transform',`rotate(${angleForSpeed(Math.min(shown,MAX))} 400 206)`);
+  shadowL.setAttribute('transform',`rotate(${angleForSpeed(Math.min(shown,MAX))} 400 206)`);
   document.getElementById('speedNumL').textContent=Math.round(shown);
   requestAnimationFrame(animate);
 }
