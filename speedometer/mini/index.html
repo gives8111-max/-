@@ -63,8 +63,8 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
   <span>거리 <b id="tripDist">0.00</b> km</span>
   <span>GPS <b id="gpsAcc">-</b></span>
 </div>
-<div id="status">시작을 누르면 GPS 속도를 측정합니다</div>
-<button id="startBtn">시작</button>
+<div id="status">GPS 신호 찾는 중…</div>
+
 <a href="../">벤츠 스타일 보기</a>
 <script>
 const MAX=260,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
@@ -108,22 +108,22 @@ function animate(){
 }
 animate();
 let watchId=null,maxSpeed=0,tripM=0,lastPos=null,wakeLock=null;
-const btn=document.getElementById('startBtn'),statusEl=document.getElementById('status');
+const statusEl=document.getElementById('status');
 function haversine(a,b){
   const R=6371000,dLat=(b.lat-a.lat)*Math.PI/180,dLon=(b.lon-a.lon)*Math.PI/180;
   const h=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
   return 2*R*Math.asin(Math.sqrt(h));
 }
 async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
-btn.addEventListener('click',()=>{
+function startGPS(){
   if(watchId!==null){
     navigator.geolocation.clearWatch(watchId);watchId=null;target=0;
-    btn.textContent='시작';statusEl.textContent='정지됨';
+    statusEl.textContent='정지됨';
     if(wakeLock)wakeLock.release();
     return;
   }
   if(!navigator.geolocation){statusEl.textContent='이 기기는 GPS를 지원하지 않습니다';return;}
-  btn.textContent='정지';statusEl.textContent='GPS 신호 찾는 중…';
+  statusEl.textContent='GPS 신호 찾는 중…';
   keepAwake();
   watchId=navigator.geolocation.watchPosition(pos=>{
     const c=pos.coords;
@@ -144,7 +144,8 @@ btn.addEventListener('click',()=>{
   },err=>{
     statusEl.textContent=err.code===1?'위치 권한을 허용해 주세요':'GPS 신호를 받을 수 없습니다';
   },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
-});
+}
+startGPS();
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&watchId!==null)keepAwake();
 });
