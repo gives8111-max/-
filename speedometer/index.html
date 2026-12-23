@@ -28,6 +28,8 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 @media (orientation:landscape){#ytBtn{display:flex}}
 #wakeDot{position:fixed;left:12px;bottom:12px;width:12px;height:12px;border-radius:50%;background:#ff3b30;z-index:9;box-shadow:0 0 8px rgba(0,0,0,.6)}
 #wakeDot.on{background:#22c55e}
+#limitSign{position:fixed;left:14px;top:14px;width:58px;height:58px;border-radius:50%;background:#fff;border:7px solid #e11d2e;color:#111;font-size:24px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+#limitSign.over{background:#ffe1e1}
 </style>
 </head>
 <body>
@@ -123,6 +125,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 </div>
 <a id="ytBtn" href="https://www.youtube.com" aria-label="유튜브 열기"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></a>
 <div id="wakeDot" title="화면꺼짐방지"></div>
+<div id="limitSign"></div>
 <script>
 const MAX=260,START=-125,SWEEP=250,NS='http://www.w3.org/2000/svg';
 const ticks=document.getElementById('ticks'),outer=document.getElementById('outerTicks');
@@ -285,11 +288,32 @@ function startGPS(){
     }
     lastPos=p;
     statusEl.textContent='측정 중';
+    fetchLimit(c.latitude,c.longitude,kmh);
   },err=>{
     statusEl.textContent=err.code===1?'위치 권한을 허용해 주세요':'GPS 신호를 받을 수 없습니다';
   },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
 }
 startGPS();
+let lastLimitFetch=0,currentLimit=null;
+async function fetchLimit(lat,lon,kmh){
+  const sign=document.getElementById('limitSign');
+  if(currentLimit)sign.classList.toggle('over',kmh>currentLimit);
+  const now=Date.now();
+  if(now-lastLimitFetch<12000)return;
+  lastLimitFetch=now;
+  try{
+    const q=`[out:json][timeout:8];way(around:60,${lat},${lon})[maxspeed];out tags 5;`;
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+    const j=await r.json();
+    const vals=(j.elements||[]).map(e=>parseInt(e.tags&&e.tags.maxspeed)).filter(v=>v>0&&v<=130);
+    if(vals.length){
+      currentLimit=Math.min(...vals);
+      sign.textContent=currentLimit;
+      sign.style.display='flex';
+      sign.classList.toggle('over',kmh>currentLimit);
+    }
+  }catch(e){}
+}
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible')keepAwake();
 });
