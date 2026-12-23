@@ -369,7 +369,7 @@ async function getTile(key){
  const p=(async()=>{
   try{
    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
-   let r,encoded;try{r=await fetch('./'+ROAD_DATA+'/'+key+'.txt',{signal:ctl.signal,cache:'force-cache'});if(!r.ok)throw Error('HTTP '+r.status);encoded=await r.text()}finally{clearTimeout(timer)}
+   let r,encoded;try{r=await fetch((location.pathname.includes('/mini/')?'../':'./')+ROAD_DATA+'/'+key+'.txt',{signal:ctl.signal,cache:'force-cache'});if(!r.ok)throw Error('HTTP '+r.status);encoded=await r.text()}finally{clearTimeout(timer)}
    const bytes=Uint8Array.from(atob(encoded.trim()),c=>c.charCodeAt(0));
    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
    const rows=await new Response(stream).json();if(!Array.isArray(rows))throw Error('data');
