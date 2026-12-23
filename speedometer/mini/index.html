@@ -39,9 +39,10 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes spinR{to{transform:translate(-50%,-50%) rotate(-360deg)}}
 @keyframes pulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+#limitSign,#sound,#osmAttr{display:none!important}
 </style>
 <style>
-#limitSign{display:flex;left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));width:54px;height:54px;font-size:23px}
+#limitSign{display:none;left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));width:54px;height:54px;font-size:23px}
 #limitSign.unknown{border-color:#637a8a;background:#142d42;color:#dbebf9}
 #limitSign.over{background:#fff0f0;box-shadow:0 0 0 3px #ff7878,0 4px 14px #0008}
 #roadState{display:none}
