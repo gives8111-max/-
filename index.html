@@ -32,11 +32,10 @@
   button{ font-family:inherit; cursor:pointer; border:none; }
   button:focus-visible{ outline:3px solid #ffb02e; outline-offset:2px; }
 
-  /* ================= 가로모드 (셸이 세로 고정일 때 CSS 회전) ================= */
+  /* ================= 메인 / 설정 화면 ================= */
   /* 메인 / 설정 화면 전환 */
   #mainView{ display:flex; flex-direction:column; gap:10px; min-height:calc(100dvh - 44px); }
   #mainView[hidden], #settingsView[hidden]{ display:none; }
-  .main-top{ display:flex; justify-content:flex-end; }
   .main-center{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px; min-height:0; }
   #settingsView{ display:flex; flex-direction:column; gap:12px; }
   .settings-top{
@@ -52,96 +51,12 @@
     box-shadow:0 4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6);
   }
   .btn-settings-back:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
-  .btn-rotate{
-    min-height:44px; border-radius:999px; padding:7px 16px;
-    display:flex; align-items:center; justify-content:center; gap:8px;
-    background:linear-gradient(180deg,#ffe29a,#ffd166 55%,#f5b93f); color:#1c1602;
-    font-size:15px; font-weight:900;
-    box-shadow:0 4px 0 rgba(0,0,0,.35), 0 8px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.6);
-    transition:transform .06s ease, box-shadow .06s ease;
-  }
-  .btn-rotate:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
-  .btn-rotate svg{ width:20px; height:20px; flex:none; }
-  body.is-rotated{ overflow:hidden; }
-  .rotate-stage{
-    position:fixed; inset:0; z-index:999; overflow:hidden;
-    background:radial-gradient(120% 60% at 50% 0%, #0a1226 0%, var(--bg) 55%);
-  }
-  .rotate-stage[hidden]{ display:none; }
-  .rotate-inner{
-    position:absolute; left:50%; top:50%;
-    width:100vh; width:100dvh; height:100vw; height:100dvw;
-    transform:translate(-50%,-50%) rotate(90deg);
-    display:flex; gap:12px; padding:10px;
-    container-type:size;
-    transition:transform .3s ease;
-  }
-  .rotate-stage.flip .rotate-inner{ transform:translate(-50%,-50%) rotate(-90deg); }
-  @media (prefers-reduced-motion: reduce){ .rotate-inner{ transition:none; } }
-  .rotate-main{
-    flex:1 1 auto; min-width:0;
-    display:flex; align-items:center; justify-content:center;
-  }
-  .rotate-stage .device{
-    width:100%; margin:0;
-    max-width:calc((100vw - 38px) * 1.36 + 18px);
-    max-width:calc((100dvw - 38px) * 1.36 + 18px);
-  }
-  .rotate-stage .income-box{ padding:0 2cqw; gap:1.5cqw; }
-  .rotate-stage .income-box .k{ font-size:3.2cqw; }
-  .rotate-stage .income-box .amount{ font-size:9.4cqw; }
-  .rotate-side{
-    flex:0 0 clamp(150px, 23%, 230px); min-width:0;
-    display:flex; flex-direction:column; gap:9px;
-  }
-  .rotate-actions{ display:flex; gap:8px; }
-  .btn-rotate-off{
-    flex:1; min-height:52px; border-radius:14px; padding:6px;
-    background:linear-gradient(180deg,#ffe29a,#ffd166 55%,#f5b93f); color:#1c1602;
-    font-size:18px; font-weight:900;
-    box-shadow:0 4px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6);
-  }
-  .btn-rotate-off:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
-  .btn-flip{
-    flex:0 0 auto; min-height:52px; padding:6px 14px; border-radius:14px;
-    background:var(--chip); color:var(--ink); border:1px solid var(--line);
-    font-size:15px; font-weight:800;
-    box-shadow:0 4px 0 rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
-  }
-  .btn-flip:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.3); }
-  #rotateSideSlot{
-    flex:1; min-height:0;
-    display:flex; flex-direction:column; gap:9px;
-  }
-  .rotate-side .status-line{ padding:0 2px; font-size:13.5px; }
-  .rotate-side .stats{ grid-template-columns:1fr 1fr; gap:8px; }
-  .rotate-side .stat{ padding:8px 11px 7px; }
-  .rotate-side .stat .v{ font-size:23px; }
-  .rotate-side .toggles{ gap:8px; margin-top:auto; }
-  .rotate-side .toggle{ min-height:56px; font-size:16px; }
-  @container (max-width:760px){
-    .rotate-side .stat .v{ font-size:20px; }
-    .rotate-side .toggle{ font-size:15px; }
-    .btn-flip{ padding:6px 10px; font-size:14px; }
-  }
-  @container (max-height:380px){
-    .btn-rotate-off, .btn-flip{ min-height:46px; }
-    .rotate-side .status-line{ font-size:12.5px; }
-    .rotate-side .stat{ padding:6px 10px; }
-    .rotate-side .stat .v{ font-size:20px; }
-    .rotate-side .stat .note{ display:none; }
-    .rotate-side .toggle{ min-height:50px; }
-  }
-
   /* ================= 실제 미터기 화면 (사진 레이아웃) ================= */
   .device{
     margin:0 auto; width:100%;
     background:linear-gradient(180deg,#141a26,#05070d 70%);
     border:1px solid #2a3345; border-radius:26px; padding:10px;
     box-shadow:0 24px 50px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.14);
-  }
-  @media (orientation: landscape) and (max-height:600px){
-    .device{ width:min(100%, calc((100dvh - 40px) * 1.36)); }
   }
   .screen{
     container-type:inline-size;
@@ -436,6 +351,76 @@
   .settings-actions button:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.3); }
   .src{ font-size:13px; color:var(--sub); line-height:1.55; }
   .src a{ color:inherit; text-underline-offset:3px; padding:6px 0; display:inline-block; }
+  /* ================= 가로모드: 기기를 돌리면 자동으로 =================
+     폰 가로(높이 600px 이하)에서 미터기가 화면을 꽉 채운다.
+     글자 크기는 화면 너비가 아닌 높이(cqh) 기준으로 잡아
+     넓어진 화면에서도 행 높이를 넘지 않게 한다. */
+  @media (orientation: landscape) and (max-height:600px){
+    body{
+      padding:max(env(safe-area-inset-top, 0px), 8px)
+              max(env(safe-area-inset-right, 0px), 10px)
+              max(env(safe-area-inset-bottom, 0px), 8px)
+              max(env(safe-area-inset-left, 0px), 10px);
+    }
+    .wrap{ max-width:none; }
+    #settingsView{ max-width:920px; width:100%; margin:0 auto; }
+    #mainView{
+      min-height:0;
+      height:calc(100dvh - 16px);
+      height:calc(100dvh
+        - max(env(safe-area-inset-top, 0px), 8px)
+        - max(env(safe-area-inset-bottom, 0px), 8px));
+    }
+    .main-center{ gap:8px; }
+    .device{
+      flex:1 1 auto; min-height:0; width:100%;
+      display:flex; padding:8px; border-radius:20px;
+    }
+    .screen{
+      flex:1 1 auto; min-width:0; min-height:0;
+      container-type:size;
+      aspect-ratio:auto;
+      gap:2.2cqh; padding:2.6cqh; border-radius:14px;
+    }
+    .side-btn{ font-size:13cqh; border-radius:2.4cqh; }
+    .side-btn .sub{ font-size:4.4cqh; bottom:1.2cqh; }
+    .side-btn.active{ box-shadow:0 0 0 1.6cqh #fb5e7e, 0 0 5cqh rgba(251,94,126,.75),
+      inset 0 2px 3px rgba(255,255,255,.5), inset 0 -4px 7px rgba(0,0,0,.28); }
+    .btn-complex.surcharge{ box-shadow:0 0 0 1.3cqh #fb923c, 0 0 4cqh rgba(251,146,60,.8),
+      inset 0 2px 3px rgba(255,255,255,.5), inset 0 -4px 7px rgba(0,0,0,.28); }
+    .btn-pay.confirm{ font-size:11cqh; }
+    .main-col{ gap:2.2cqh; }
+    .datetime{ flex-basis:11%; padding:0 1cqh; }
+    .datetime .date{ font-size:7cqh; }
+    .datetime .time{ font-size:7.6cqh; }
+    .menu-row{ flex-basis:18%; gap:2.2cqh; }
+    .menu-btn{ font-size:8cqh; gap:2.4cqh; border-radius:2.4cqh; }
+    .menu-btn svg{ width:7cqh; height:7cqh; }
+    .biz-row{ flex-basis:13%; gap:3cqh; padding:0 1cqh; }
+    .biz-row .k{ font-size:5.4cqh; }
+    .biz-row .sep{ font-size:5.2cqh; }
+    .biz-row .v{ font-size:7.6cqh; }
+    .income-box{ gap:3cqh; padding:0 4cqh; border-radius:2.6cqh; }
+    .income-box .k{ font-size:6cqh; }
+    .income-box .amount{ font-size:17cqh; }
+    .bottom-row{ flex-basis:18%; gap:2.2cqh; }
+    .bottom-btn{ font-size:6.8cqh; gap:1.8cqh; border-radius:2.4cqh; }
+    .bottom-btn svg{ width:6.4cqh; height:6.4cqh; }
+    .bottom-btn.on{ box-shadow:0 0 0 1.2cqh #ffd166, 0 0 4cqh rgba(255,209,102,.75),
+      inset 0 2px 3px rgba(255,255,255,.4), inset 0 -4px 7px rgba(0,0,0,.4); }
+    .rail{ gap:2cqh; }
+    .btn-back{ flex-basis:18%; margin-top:13.2cqh; font-size:8cqh; border-radius:2cqh; }
+    .rail .bt{ width:10cqh; height:10cqh; border-radius:1.8cqh; }
+    .rail .bt svg{ width:6.6cqh; height:6.6cqh; }
+    .rail .hipass{ font-size:4.4cqh; }
+    .rail .obd{ font-size:4cqh; padding:.5cqh 1.2cqh; border-radius:1cqh; }
+    .rail .pin{ width:7cqh; height:7cqh; }
+    .signal{ height:6.6cqh; gap:.8cqh; }
+    .signal span{ width:1.6cqh; }
+    .status-line{ flex:none; padding:0 2px; font-size:13px; }
+    .status-pill{ font-size:13px; padding:4px 11px 4px 13px; }
+    #meterHint{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  }
   @media (prefers-reduced-motion: reduce){
     .income-box .amount.tick{ animation:none; }
   }
@@ -446,12 +431,6 @@
 
   <!-- ===== 메인 화면: 실제 미터기만 심플하게 ===== -->
   <div id="mainView">
-    <div class="main-top">
-      <button type="button" class="btn-rotate" id="btnRotate" aria-pressed="false" aria-label="가로모드: 누른 뒤 폰을 가로로 돌려 주세요">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.8 2.8v4.4h-4.4"/></svg>
-        가로모드
-      </button>
-    </div>
     <div class="main-center">
 
   <!-- ===== 실제 미터기 화면 ===== -->
@@ -737,7 +716,7 @@
 
     <section class="card">
       <h2>알아두실 점</h2>
-      <p id="homeScreenTip"><b>바탕화면 앱처럼 쓰시려면</b> Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 눌러 주세요. 택시 아이콘으로 저장되고, 그 아이콘으로 열면 주소창 없이 전체화면으로 뜹니다. 화면이 가로로 안 돌아가면 메인 화면 오른쪽 위 작은 <b>가로모드</b> 버튼을 누른 뒤 폰을 가로로 돌려 주세요. 미터 화면이 가로로 꽉 차고, <b>세로모드</b> 버튼을 누르면 원래대로 돌아옵니다. 반대 방향으로 돌리셨으면 <b>방향 뒤집기</b>를 눌러 주세요. <b>이미 만든 아이콘을 눌렀는데 로그인 화면이 나온다면</b> 그 아이콘을 길게 눌러 삭제한 뒤, 이 화면에서 다시 홈 화면에 추가해 주세요. 예전 아이콘은 옛 시작 주소를 그대로 기억하고 있어 다시 만들지 않으면 바뀌지 않습니다.</p>
+      <p id="homeScreenTip"><b>바탕화면 앱처럼 쓰시려면</b> Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 눌러 주세요. 택시 아이콘으로 저장되고, 그 아이콘으로 열면 주소창 없이 전체화면으로 뜹니다. <b>폰을 가로로 돌리면</b> 미터 화면이 자동으로 가로로 꽉 차게 바뀝니다. 세로로 세우면 원래 화면으로 돌아옵니다. 돌려도 안 바뀌면 아이폰 화면 회전 잠금이 켜져 있는지 확인해 주세요(오른쪽 위에서 아래로 쓸어내려 자물쇠 아이콘 끄기). <b>이미 만든 아이콘을 눌렀는데 로그인 화면이 나온다면</b> 그 아이콘을 길게 눌러 삭제한 뒤, 이 화면에서 다시 홈 화면에 추가해 주세요. 예전 아이콘은 옛 시작 주소를 그대로 기억하고 있어 다시 만들지 않으면 바뀌지 않습니다.</p>
       <p><b>버튼 사용법</b> — 주행: 운행 시작(운행 중 다시 누르면 일시정지) · 복합: 할증을 없음 → 시외 → 심야 → 시외+심야 순으로 순환 · 지불: 두 번 눌러 정산 · 빈차: 정산 후 대기 상태로 복귀. 수기결제는 결제수단(현금·카드·계좌이체) 표시, 호출·예약은 표시등 토글입니다. <b>메뉴</b>를 누르면 설정 화면으로 넘어가 요금 설정·할증 토글·GPS 정보·모의 주행을 볼 수 있고, <b>조회</b>는 누적·정산 내역을 보여줍니다. 설정 화면 위 <b>메인으로</b> 버튼으로 돌아옵니다.</p>
       <p><b>GPS 방식이라 터널·지하에서는 거리가 멈춥니다.</b> 신호가 돌아오면 직선거리로 일부 보정하지만, 실제 미터기보다 적게 나올 수 있습니다. 정확도가 50m보다 나쁜 위치는 거리 계산에서 제외합니다. 오른쪽 위치 아이콘과 신호 막대는 GPS 상태를 보여줍니다.</p>
       <p>운행 중에는 화면이 꺼지지 않게 유지하려고 시도합니다. 아이폰에서는 <b>설정 &gt; 화면 및 밝기 &gt; 자동 잠금</b>을 길게 잡아 두시면 더 확실합니다. 배터리 소모가 크니 충전 케이블을 연결하고 쓰세요.</p>
@@ -745,20 +724,6 @@
       <p class="src">기본값 출처: 경기도 중형택시 운임(2023년 7월 1일 시행) — 화성·용인 등 가형 4,800원/1.8km, 104m당 100원, 저속 25초당 100원, 심야 23~04시 30%, 시외 20%. <a href="https://simplewoody.com/ko/living/gyeonggi-taxi-fare-calculator.html" target="_blank" rel="noopener">요금표 보기</a></p>
     </section>
   </div>
-  </div>
-</div>
-
-<!-- ===== 가로모드: 미터기를 90도 회전해 가로로 꽉 차게 표시 ===== -->
-<div class="rotate-stage" id="rotateStage" hidden>
-  <div class="rotate-inner">
-    <div class="rotate-main" id="rotateMain"></div>
-    <div class="rotate-side">
-      <div class="rotate-actions">
-        <button type="button" class="btn-rotate-off" id="btnRotateOff">세로모드</button>
-        <button type="button" class="btn-flip" id="btnFlip" aria-pressed="false">방향 뒤집기</button>
-      </div>
-      <div id="rotateSideSlot"></div>
-    </div>
   </div>
 </div>
 
@@ -1216,61 +1181,8 @@
     renderSettings(); render();
   }
 
-  /* ---------- 가로모드 (CSS 90도 회전) ---------- */
-  var rotated = false, rotateSavedScroll = 0;
-  var rotateNodes = [
-    { el: $("deviceBox"),  slot: $("rotateMain") },
-    { el: $("statusLine"), slot: $("rotateSideSlot") }
-  ];
-  rotateNodes.forEach(function(n){
-    n.mark = document.createElement("span");
-    n.mark.hidden = true;
-    n.mark.setAttribute("aria-hidden", "true");
-    n.el.parentNode.insertBefore(n.mark, n.el);
-  });
-  function enterRotate(){
-    if (rotated) return;
-    var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-    if (coarse && window.innerWidth > window.innerHeight) {
-      setHint("이미 가로 화면입니다. 폰을 세로로 세운 뒤 가로모드를 눌러 주세요.", 4000);
-      return;
-    }
-    rotateSavedScroll = window.scrollY || 0;
-    rotateNodes.forEach(function(n){ n.slot.appendChild(n.el); });
-    $("rotateStage").hidden = false;
-    document.body.classList.add("is-rotated");
-    rotated = true;
-    $("btnRotate").setAttribute("aria-pressed", "true");
-    fitScene();
-  }
-  function exitRotate(){
-    if (!rotated) return;
-    rotateNodes.forEach(function(n){
-      n.mark.parentNode.insertBefore(n.el, n.mark.nextSibling);
-    });
-    $("rotateStage").hidden = true;
-    document.body.classList.remove("is-rotated");
-    rotated = false;
-    $("btnRotate").setAttribute("aria-pressed", "false");
-    window.scrollTo(0, rotateSavedScroll);
-    fitScene();
-  }
-  $("btnRotate").addEventListener("click", enterRotate);
-  $("btnRotateOff").addEventListener("click", exitRotate);
-  $("btnFlip").addEventListener("click", function(){
-    var stage = $("rotateStage");
-    var flipped = stage.classList.toggle("flip");
-    $("btnFlip").setAttribute("aria-pressed", flipped ? "true" : "false");
-  });
   document.addEventListener("keydown", function(e){
-    if (e.key !== "Escape") return;
-    if (rotated) exitRotate();
-    else if (!$("settingsView").hidden) showMain();
-  });
-  window.addEventListener("resize", function(){
-    /* 셸이 실제로 가로로 돌아가면 CSS 회전을 풀어 이중 회전을 막는다 */
-    var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-    if (rotated && coarse && window.innerWidth > window.innerHeight) exitRotate();
+    if (e.key === "Escape" && !$("settingsView").hidden) showMain();
   });
 
   /* ---------- 미터 버튼 연결 ---------- */
@@ -1298,7 +1210,6 @@
     render();
   });
   function showSettings(targetId){
-    if (rotated) exitRotate();
     $("mainView").hidden = true;
     $("settingsView").hidden = false;
     window.scrollTo(0, 0);
@@ -1317,7 +1228,6 @@
   $("btnMenu").addEventListener("click", function(){ showSettings(); });
   $("btnLookup").addEventListener("click", function(){ showSettings("lookupCard"); });
   $("btnBack").addEventListener("click", function(){
-    if (rotated) exitRotate();
     window.scrollTo({ top:0, behavior:"smooth" });
   });
   $("btnManual").addEventListener("click", function(){
