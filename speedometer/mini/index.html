@@ -80,10 +80,11 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
 
 
 
+
 <div id="landWrap">
-<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet">
+<svg viewBox="0 0 800 400" preserveAspectRatio="none">
   <defs>
-    <radialGradient id="faceL" cx="38%" cy="42%" r="75%">
+    <radialGradient id="faceL" cx="50%" cy="58%" r="78%">
       <stop offset="0%" stop-color="#14608f"/>
       <stop offset="55%" stop-color="#0a3d63"/>
       <stop offset="85%" stop-color="#05263f"/>
@@ -101,7 +102,7 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
       <stop offset="100%" stop-color="#4a3200"/>
     </radialGradient>
     <linearGradient id="glassL" x1="0" y1="0" x2="0.7" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
       <stop offset="40%" stop-color="#ffffff" stop-opacity="0.03"/>
       <stop offset="58%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
@@ -110,24 +111,22 @@ a{color:#7db8e8;font-size:13px;margin-top:12px;text-decoration:none}
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <rect x="2" y="2" width="796" height="396" rx="198" fill="#0a0a0c"/>
-  <rect x="9" y="9" width="782" height="382" rx="191" fill="url(#faceL)"/>
-  <rect x="9" y="9" width="782" height="382" rx="191" fill="none" stroke="rgba(140,210,255,.35)" stroke-width="1.5"/>
+  <rect x="0" y="0" width="800" height="400" fill="url(#faceL)"/>
   <g id="ticksL"></g>
-  <text id="speedNumL" x="610" y="238" text-anchor="middle" fill="#ffffff" font-size="150" font-weight="800">0</text>
-  <text x="610" y="282" text-anchor="middle" fill="#a8d4f0" font-size="22" letter-spacing="4">km/h</text>
+  <text id="speedNumL" x="400" y="352" text-anchor="middle" fill="#ffffff" font-size="132" font-weight="800">0</text>
+  <text x="400" y="386" text-anchor="middle" fill="#a8d4f0" font-size="20" letter-spacing="4">km/h</text>
   <g id="needleShadowL" opacity="0.45">
-    <polygon points="296,208 310,208 305,66 301,66" fill="#000"/>
+    <polygon points="396,214 410,214 405,40 401,40" fill="#000"/>
   </g>
   <g id="needleL" filter="url(#glowL)">
-    <polygon points="293,206 307,206 302.5,58 297.5,58" fill="url(#needleGradL)"/>
-    <polygon points="300,206 307,206 302.5,58 300,58" fill="rgba(255,255,255,.35)"/>
-    <polygon points="294,206 306,206 304,234 296,234" fill="#8a5a00"/>
+    <polygon points="393,212 407,212 402.5,34 397.5,34" fill="url(#needleGradL)"/>
+    <polygon points="400,212 407,212 402.5,34 400,34" fill="rgba(255,255,255,.35)"/>
+    <polygon points="394,212 406,212 404,240 396,240" fill="#8a5a00"/>
   </g>
-  <circle cx="300" cy="200" r="19" fill="url(#hubGradL)" stroke="rgba(0,0,0,.65)" stroke-width="1.5"/>
-  <circle cx="300" cy="200" r="7" fill="#3a2a00"/>
-  <circle cx="294" cy="193" r="3.4" fill="rgba(255,255,255,.7)"/>
-  <rect x="9" y="9" width="782" height="382" rx="191" fill="url(#glassL)"/>
+  <circle cx="400" cy="206" r="19" fill="url(#hubGradL)" stroke="rgba(0,0,0,.65)" stroke-width="1.5"/>
+  <circle cx="400" cy="206" r="7" fill="#3a2a00"/>
+  <circle cx="394" cy="199" r="3.4" fill="rgba(255,255,255,.7)"/>
+  <rect x="0" y="0" width="800" height="400" fill="url(#glassL)"/>
 </svg>
 </div>
 <script>
@@ -160,18 +159,28 @@ for(let i=0;i<=40;i++){
   line(outer,x1,y1,x2,y2,i%10===0?'#ffc400':'#7db8e8',i%10===0?3:1.5,.85);
 }
 const needle=document.getElementById('needle'),shadow=document.getElementById('needleShadow');
+
 const ticksL=document.getElementById('ticksL');
-function polarL(rx,ry,deg){const a=(deg-90)*Math.PI/180;return[300+rx*Math.cos(a),200+ry*Math.sin(a)];}
+function edgePoint(deg,inset){
+  const a=(deg-90)*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);
+  let t=1e9;
+  if(dx>0.0001)t=Math.min(t,(800-inset-400)/dx);
+  if(dx<-0.0001)t=Math.min(t,(inset-400)/dx);
+  if(dy>0.0001)t=Math.min(t,(400-inset-206)/dy);
+  if(dy<-0.0001)t=Math.min(t,(inset-206)/dy);
+  return[400+dx*t,206+dy*t,t];
+}
 for(let v=0;v<=MAX;v+=10){
   const deg=START+SWEEP*v/MAX,major=v%20===0;
-  const [x1,y1]=polarL(major?232:240,major?138:144,deg),[x2,y2]=polarL(252,152,deg);
-  line(ticksL,x1,y1,x2,y2,'#cfeaff',major?3.5:1.8,major?1:.7);
+  const [x2,y2]=edgePoint(deg,14);
+  const [x1,y1]=edgePoint(deg,major?44:32);
+  line(ticksL,x1,y1,x2,y2,'#cfeaff',major?4:2,major?1:.7);
   if(major){
-    const [tx,ty]=polarL(205,118,deg);
+    const [tx,ty]=edgePoint(deg,72);
     const t=document.createElementNS(NS,'text');
-    t.setAttribute('x',tx);t.setAttribute('y',ty+6);
+    t.setAttribute('x',tx);t.setAttribute('y',ty+7);
     t.setAttribute('text-anchor','middle');t.setAttribute('fill','#eaf6ff');
-    t.setAttribute('font-size','19');t.setAttribute('font-weight','600');
+    t.setAttribute('font-size','21');t.setAttribute('font-weight','600');
     t.textContent=v;ticksL.appendChild(t);
   }
 }
@@ -185,8 +194,8 @@ function animate(){
   needle.setAttribute('transform',`rotate(${deg} 200 200)`);
   shadow.setAttribute('transform',`rotate(${deg} 200 200)`);
   document.getElementById('speedNum').textContent=Math.round(shown);
-  needleL.setAttribute('transform',`rotate(${deg} 300 200)`);
-  shadowL.setAttribute('transform',`rotate(${deg} 300 200)`);
+  needleL.setAttribute('transform',`rotate(${deg} 400 206)`);
+  shadowL.setAttribute('transform',`rotate(${deg} 400 206)`);
   document.getElementById('speedNumL').textContent=Math.round(shown);
   requestAnimationFrame(animate);
 }
