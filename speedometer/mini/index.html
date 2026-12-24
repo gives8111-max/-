@@ -63,11 +63,15 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 @keyframes pulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
 
 @media (orientation:landscape){#jarvis{display:none}}
-#landGauge{position:absolute;left:50%;top:50%;width:94vmin;height:94vmin;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+#landWrap>svg{position:relative;z-index:2}
+#landGauge{position:absolute;left:50%;top:50%;width:116vmin;height:116vmin;transform:translate(-50%,-50%);pointer-events:none;z-index:0}
 #landGauge svg{width:100%;height:100%;overflow:visible}
-#landGauge .track{fill:none;stroke:rgba(120,200,255,.16);stroke-width:14}
-#landGauge .prog{fill:none;stroke:#22c55e;stroke-width:16;stroke-linecap:round;filter:drop-shadow(0 0 14px rgba(0,220,255,.65));transform:rotate(-90deg);transform-origin:50% 50%}
-#landGauge .inner{fill:none;stroke:rgba(160,220,255,.28);stroke-width:2;stroke-dasharray:3 9}
+#landGauge .outer{fill:none;stroke:rgba(150,205,235,.38);stroke-width:2;stroke-dasharray:3 9}
+#landGauge .track{fill:none;stroke:url(#trackMetal);stroke-width:27;filter:drop-shadow(0 6px 10px rgba(0,0,0,.75))}
+#landGauge .teeth{fill:none;stroke:rgba(6,22,38,.55);stroke-width:19;stroke-dasharray:2.5 10.2}
+#landGauge .prog{fill:none;stroke:url(#progMetal);stroke-width:17;stroke-linecap:butt;filter:drop-shadow(0 0 13px rgba(0,205,255,.75));transform:rotate(-90deg);transform-origin:50% 50%}
+#landGauge .inner{fill:none;stroke:rgba(175,225,255,.34);stroke-width:2}
+#landGauge .bolt{fill:url(#boltMetal);stroke:rgba(4,18,32,.9);stroke-width:1.5}
 </style></head>
 <body>
 <div id="jarvisTitle" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9;color:#bdf0ff;font-size:22px;font-weight:700;letter-spacing:12px;text-shadow:0 0 14px rgba(0,200,255,.8)">JARVIS</div>
@@ -116,7 +120,7 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 
 
 <div id="landWrap">
-<div id="landGauge"><svg viewBox="0 0 400 400"><circle class="track" cx="200" cy="200" r="178"/><circle class="inner" cx="200" cy="200" r="158"/><circle id="landProg" class="prog" cx="200" cy="200" r="178"/></svg></div>
+<div id="landGauge"><svg viewBox="0 0 400 400"><defs><linearGradient id="trackMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d7d95"/><stop offset="28%" stop-color="#162c42"/><stop offset="52%" stop-color="#8fb3cc"/><stop offset="74%" stop-color="#10263c"/><stop offset="100%" stop-color="#4d6f8a"/></linearGradient><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eafcff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="70%" stop-color="#008fd0"/><stop offset="100%" stop-color="#9beaff"/></linearGradient><radialGradient id="boltMetal" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#9db9cf"/><stop offset="100%" stop-color="#314c63"/></radialGradient></defs><circle class="outer" cx="200" cy="200" r="194"/><circle class="track" cx="200" cy="200" r="178"/><circle id="landProg" class="prog" cx="200" cy="200" r="178"/><circle class="teeth" cx="200" cy="200" r="178"/><circle class="inner" cx="200" cy="200" r="160"/><circle class="bolt" cx="200" cy="22" r="6"/><circle class="bolt" cx="378" cy="200" r="6"/><circle class="bolt" cx="200" cy="378" r="6"/><circle class="bolt" cx="22" cy="200" r="6"/></svg></div>
 
 <svg viewBox="0 0 800 400" preserveAspectRatio="none">
   <defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient>
@@ -275,7 +279,7 @@ function animate(){
   fillL.setAttribute('points',shown>0.5?pts:'');
   fillL.setAttribute('stroke',speedColor(shown));
   document.getElementById('speedNumL').textContent=validSpeed?Math.round(shown):'—';
-  {const C=2*Math.PI*178,pr=document.getElementById('landProg');if(pr){pr.style.strokeDasharray=C;pr.style.strokeDashoffset=C*(1-Math.min(shown,MAX)/MAX);pr.style.stroke=speedColor(shown);}}
+  {const C=2*Math.PI*178,pr=document.getElementById('landProg');if(pr){pr.style.strokeDasharray=C;pr.style.strokeDashoffset=C*(1-Math.min(shown,MAX)/MAX);}}
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
