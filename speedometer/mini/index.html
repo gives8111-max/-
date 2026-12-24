@@ -64,14 +64,14 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 
 @media (orientation:landscape){#jarvis{display:none}}
 #landWrap>svg{position:relative;z-index:2}
-#landGauge{position:absolute;left:50%;top:50%;width:116vmin;height:116vmin;transform:translate(-50%,-50%);pointer-events:none;z-index:0}
-#landGauge svg{width:100%;height:100%;overflow:visible}
-#landGauge .outer{fill:none;stroke:rgba(150,205,235,.38);stroke-width:2;stroke-dasharray:3 9}
-#landGauge .track{fill:none;stroke:url(#trackMetal);stroke-width:27;filter:drop-shadow(0 6px 10px rgba(0,0,0,.75))}
-#landGauge .teeth{fill:none;stroke:rgba(6,22,38,.55);stroke-width:19;stroke-dasharray:2.5 10.2}
-#landGauge .prog{fill:none;stroke:url(#progMetal);stroke-width:17;stroke-linecap:butt;filter:drop-shadow(0 0 13px rgba(0,205,255,.75));transform:rotate(-90deg);transform-origin:50% 50%}
-#landGauge .inner{fill:none;stroke:rgba(175,225,255,.34);stroke-width:2}
-#landGauge .bolt{fill:url(#boltMetal);stroke:rgba(4,18,32,.9);stroke-width:1.5}
+#landWrap>svg{display:none}
+#landGauge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#landGauge svg{width:100%;height:100%;display:block}
+#landGauge .outer{fill:none;stroke:rgba(150,205,235,.30);stroke-width:2;stroke-dasharray:4 12}
+#landGauge .track{fill:none;stroke:url(#trackMetal);stroke-width:36;stroke-linecap:butt;filter:drop-shadow(0 6px 10px rgba(0,0,0,.8))}
+#landGauge .teeth{fill:none;stroke:rgba(4,18,32,.55);stroke-width:24;stroke-dasharray:.35 1.65}
+#landGauge .prog{fill:none;stroke:url(#progMetal);stroke-width:20;stroke-linecap:butt;filter:drop-shadow(0 0 14px rgba(0,205,255,.85))}
+#landGauge .inner{fill:none;stroke:rgba(175,225,255,.28);stroke-width:2}
 </style></head>
 <body>
 <div id="jarvisTitle" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9;color:#bdf0ff;font-size:22px;font-weight:700;letter-spacing:12px;text-shadow:0 0 14px rgba(0,200,255,.8)">JARVIS</div>
@@ -120,7 +120,7 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 
 
 <div id="landWrap">
-<div id="landGauge"><svg viewBox="0 0 400 400"><defs><linearGradient id="trackMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d7d95"/><stop offset="28%" stop-color="#162c42"/><stop offset="52%" stop-color="#8fb3cc"/><stop offset="74%" stop-color="#10263c"/><stop offset="100%" stop-color="#4d6f8a"/></linearGradient><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eafcff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="70%" stop-color="#008fd0"/><stop offset="100%" stop-color="#9beaff"/></linearGradient><radialGradient id="boltMetal" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#9db9cf"/><stop offset="100%" stop-color="#314c63"/></radialGradient></defs><circle class="outer" cx="200" cy="200" r="194"/><circle class="track" cx="200" cy="200" r="178"/><circle id="landProg" class="prog" cx="200" cy="200" r="178"/><circle class="teeth" cx="200" cy="200" r="178"/><circle class="inner" cx="200" cy="200" r="160"/><circle class="bolt" cx="200" cy="22" r="6"/><circle class="bolt" cx="378" cy="200" r="6"/><circle class="bolt" cx="200" cy="378" r="6"/><circle class="bolt" cx="22" cy="200" r="6"/></svg></div>
+<div id="landGauge"><svg viewBox="0 0 1624 750" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="trackMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d7d95"/><stop offset="28%" stop-color="#162c42"/><stop offset="52%" stop-color="#8fb3cc"/><stop offset="74%" stop-color="#10263c"/><stop offset="100%" stop-color="#4d6f8a"/></linearGradient><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9beaff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="75%" stop-color="#008fd0"/><stop offset="100%" stop-color="#eafcff"/></linearGradient></defs><ellipse class="outer" cx="812" cy="375" rx="505" ry="372"/><path class="track" d="M 427 573 A 470 345 0 1 1 1197 573"/><path id="landProg" class="prog" pathLength="100" stroke-dasharray="0 100" d="M 427 573 A 470 345 0 1 1 1197 573"/><path class="teeth" pathLength="100" d="M 427 573 A 470 345 0 1 1 1197 573"/><ellipse class="inner" cx="812" cy="375" rx="430" ry="308"/></svg></div>
 
 <svg viewBox="0 0 800 400" preserveAspectRatio="none">
   <defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient>
@@ -152,8 +152,6 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
   <ellipse cx="400" cy="206" rx="330" ry="150" fill="rgba(30,110,190,.16)"/>
   <ellipse cx="400" cy="196" rx="300" ry="132" fill="rgba(0,0,0,.18)"/>
   <g id="ticksL"></g>
-  <text id="speedNumL" x="400" y="275" text-anchor="middle" fill="url(#metal)" stroke="rgba(10,30,50,.65)" stroke-width="2" style="text-shadow:0 6px 0 rgba(0,0,0,.45),0 12px 26px rgba(0,0,0,.7)" font-size="210" font-weight="800">0</text>
-  <text x="400" y="386" text-anchor="middle" fill="#a8d4f0" font-size="20" letter-spacing="4">km/h</text>
   <polyline id="fillL" fill="none" stroke="#22c55e" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.95" style="filter:drop-shadow(0 5px 6px rgba(0,0,0,.65))" filter="url(#glowL)"/>
   <rect x="0" y="0" width="800" height="400" fill="url(#glassL)"/>
 </svg>
@@ -247,14 +245,6 @@ for(let v=0;v<=MAX;v+=10){
   const red=v===30;
   line(ticksL,x1,y1,x2,y2,red?'#ff3b30':'#cfeaff',v%20===0?4:2,v%20===0?1:.7);
   tickAngles[v]=Math.atan2(x2-400,-(y2-206))*180/Math.PI;
-  if(v%20===0||red){
-    const [tx,ty]=pointAtFraction(labelPts,frac%1);
-    const t=document.createElementNS(NS,'text');
-    t.setAttribute('x',tx);t.setAttribute('y',ty+7);
-    t.setAttribute('text-anchor','middle');t.setAttribute('fill',red?'#ff3b30':'#eaf6ff');
-    t.setAttribute('font-size','21');t.setAttribute('font-weight',red?'800':'600');
-    t.textContent=v;ticksL.appendChild(t);
-  }
 }
 function angleForSpeed(v){
   const lo=Math.floor(v/10)*10, hi=Math.min(lo+10,MAX);
@@ -278,8 +268,7 @@ function animate(){
   const qe=pointAtFraction(outerPts,f%1);pts+=qe[0].toFixed(1)+','+qe[1].toFixed(1);
   fillL.setAttribute('points',shown>0.5?pts:'');
   fillL.setAttribute('stroke',speedColor(shown));
-  document.getElementById('speedNumL').textContent=validSpeed?Math.round(shown):'—';
-  {const C=2*Math.PI*178,pr=document.getElementById('landProg');if(pr){pr.style.strokeDasharray=C;pr.style.strokeDashoffset=C*(1-Math.min(shown,MAX)/MAX);}}
+  {const pr=document.getElementById('landProg');if(pr)pr.style.strokeDasharray=(validSpeed?Math.min(shown,MAX)/MAX*100:0)+' 100';}
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
