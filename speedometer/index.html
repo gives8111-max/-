@@ -253,7 +253,7 @@ function angleForSpeed(v){
 
 let target=0,shown=0;
 function animate(){
-  shown+=(target-shown)*0.12;
+  shown+=(target-shown)*0.45;
   if(Math.abs(target-shown)<0.05)shown=target;
   const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
   fillP.setAttribute('d',arcPath(shown));
