@@ -67,11 +67,8 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 #landWrap>svg{display:none}
 #landGauge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #landGauge svg{width:100%;height:100%;display:block}
-#landGauge .outer{fill:none;stroke:rgba(150,205,235,.30);stroke-width:2;stroke-dasharray:4 12}
-#landGauge .track{fill:none;stroke:url(#trackMetal);stroke-width:36;stroke-linecap:butt;filter:drop-shadow(0 6px 10px rgba(0,0,0,.8))}
-#landGauge .teeth{fill:none;stroke:rgba(4,18,32,.55);stroke-width:24;stroke-dasharray:.35 1.65}
-#landGauge .prog{fill:none;stroke:url(#progMetal);stroke-width:20;stroke-linecap:butt;filter:drop-shadow(0 0 14px rgba(0,205,255,.85))}
-#landGauge .inner{fill:none;stroke:rgba(175,225,255,.28);stroke-width:2}
+#landGauge .dim{fill:none;stroke:rgba(2,10,20,.62);stroke-width:22;stroke-linecap:butt}
+#landGauge .prog{fill:none;stroke:url(#progMetal);stroke-width:16;stroke-linecap:butt;filter:drop-shadow(0 0 14px rgba(0,205,255,.85))}
 </style></head>
 <body>
 <div id="jarvisTitle" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9;color:#bdf0ff;font-size:22px;font-weight:700;letter-spacing:12px;text-shadow:0 0 14px rgba(0,200,255,.8)">JARVIS</div>
@@ -120,7 +117,7 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 
 
 <div id="landWrap">
-<div id="landGauge"><svg viewBox="0 0 1624 750" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="trackMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d7d95"/><stop offset="28%" stop-color="#162c42"/><stop offset="52%" stop-color="#8fb3cc"/><stop offset="74%" stop-color="#10263c"/><stop offset="100%" stop-color="#4d6f8a"/></linearGradient><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9beaff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="75%" stop-color="#008fd0"/><stop offset="100%" stop-color="#eafcff"/></linearGradient></defs><ellipse class="outer" cx="812" cy="375" rx="505" ry="372"/><path class="track" d="M 427 573 A 470 345 0 1 1 1197 573"/><path id="landProg" class="prog" pathLength="100" stroke-dasharray="0 100" d="M 427 573 A 470 345 0 1 1 1197 573"/><path class="teeth" pathLength="100" d="M 427 573 A 470 345 0 1 1 1197 573"/><ellipse class="inner" cx="812" cy="375" rx="430" ry="308"/></svg></div>
+<div id="landGauge"><svg viewBox="0 0 1624 750" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9beaff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="75%" stop-color="#008fd0"/><stop offset="100%" stop-color="#eafcff"/></linearGradient><linearGradient id="metalLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient></defs><path class="dim" d="M 421 573 A 458 362 0 1 1 1215 573"/><path id="landProg" class="prog" pathLength="100" stroke-dasharray="0 100" d="M 421 573 A 458 362 0 1 1 1215 573"/><text id="speedNumL" x="818" y="468" text-anchor="middle" fill="url(#metalLand)" stroke="rgba(10,30,50,.65)" stroke-width="2" font-size="230" font-weight="800">0</text><text x="818" y="522" text-anchor="middle" fill="#a8d4f0" font-size="30" letter-spacing="6">km/h</text></svg></div>
 
 <svg viewBox="0 0 800 400" preserveAspectRatio="none">
   <defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient>
@@ -268,7 +265,8 @@ function animate(){
   const qe=pointAtFraction(outerPts,f%1);pts+=qe[0].toFixed(1)+','+qe[1].toFixed(1);
   fillL.setAttribute('points',shown>0.5?pts:'');
   fillL.setAttribute('stroke',speedColor(shown));
-  {const pr=document.getElementById('landProg');if(pr)pr.style.strokeDasharray=(validSpeed?Math.min(shown,MAX)/MAX*100:0)+' 100';}
+  document.getElementById('speedNumL').textContent=validSpeed?Math.round(shown):'—';
+   {const pr=document.getElementById('landProg');if(pr)pr.style.strokeDasharray=(validSpeed?Math.min(shown,MAX)/MAX*100:0)+' 100';}
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
