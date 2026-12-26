@@ -253,22 +253,23 @@ function angleForSpeed(v){
   return a0+(a1-a0)*(v-lo)/10;
 }
 
-let target=0,shown=0;
+let target=0,shown=0,shownVel=0;const welcomeSweep=performance.now();
 function animate(){
-  shown+=(target-shown)*0.45;
-  if(Math.abs(target-shown)<0.05)shown=target;
+  const sweepT=(performance.now()-welcomeSweep)/1800;
+  if(sweepT<1){shown=240*Math.sin(Math.PI*Math.min(sweepT,1));shownVel=0;}
+  else{shownVel+=(target-shown)*0.045;shownVel*=0.82;shown+=shownVel;if(Math.abs(target-shown)<0.05&&Math.abs(shownVel)<0.05){shown=target;shownVel=0;}}
   const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
   fillP.setAttribute('d',arcPath(shown));
   fillP.setAttribute('stroke',speedColor(shown));
-  document.getElementById('speedNum').textContent=validSpeed?Math.round(shown):'—';
+  document.getElementById('speedNum').textContent=(validSpeed||sweepT<1)?Math.round(shown):'—';
   const f=START_FRAC+(END_FRAC-START_FRAC)*Math.min(shown,MAX)/MAX;
   let pts='';
   for(let ff=START_FRAC;ff<=f;ff+=0.004){const q=pointAtFraction(outerPts,ff%1);pts+=q[0].toFixed(1)+','+q[1].toFixed(1)+' ';}
   const qe=pointAtFraction(outerPts,f%1);pts+=qe[0].toFixed(1)+','+qe[1].toFixed(1);
   fillL.setAttribute('points',shown>0.5?pts:'');
   fillL.setAttribute('stroke',speedColor(shown));
-  document.getElementById('speedNumL').textContent=validSpeed?Math.round(shown):'—';
-   {const p=validSpeed?Math.min(shown,MAX)/MAX*100:0;for(const id of['landProg','landGlow']){const e=document.getElementById(id);if(e)e.style.strokeDasharray=p+' 100';}for(const id of['landDimBand','landDimArc']){const e=document.getElementById(id);if(e)e.style.strokeDashoffset=-p;}}{const t=validSpeed?Math.min(shown,MAX)/MAX:0,a=(155+230*t)*Math.PI/180,cx=820,cy=410,rx=438,ry=388;const tip=[cx+rx*Math.cos(a),cy+ry*Math.sin(a)],tail=[cx+rx*0.80*Math.cos(a),cy+ry*0.80*Math.sin(a)];const nl=document.getElementById('landNeedleLine'),nt=document.getElementById('landNeedleTip');if(nl){nl.setAttribute('x1',tail[0]);nl.setAttribute('y1',tail[1]);nl.setAttribute('x2',tip[0]);nl.setAttribute('y2',tip[1]);}if(nt){nt.setAttribute('cx',tip[0]);nt.setAttribute('cy',tip[1]);}}
+  document.getElementById('speedNumL').textContent=(validSpeed||sweepT<1)?Math.round(shown):'—';
+   {const p=(validSpeed||sweepT<1)?Math.min(shown,MAX)/MAX*100:0;for(const id of['landProg','landGlow']){const e=document.getElementById(id);if(e)e.style.strokeDasharray=p+' 100';}for(const id of['landDimBand','landDimArc']){const e=document.getElementById(id);if(e)e.style.strokeDashoffset=-p;}}{const t=(validSpeed||sweepT<1)?Math.min(shown,MAX)/MAX:0,a=(155+230*t)*Math.PI/180,cx=820,cy=410,rx=438,ry=388;const tip=[cx+rx*Math.cos(a),cy+ry*Math.sin(a)],tail=[cx+rx*0.80*Math.cos(a),cy+ry*0.80*Math.sin(a)];const nl=document.getElementById('landNeedleLine'),nt=document.getElementById('landNeedleTip');if(nl){nl.setAttribute('x1',tail[0]);nl.setAttribute('y1',tail[1]);nl.setAttribute('x2',tip[0]);nl.setAttribute('y2',tip[1]);}if(nt){nt.setAttribute('cx',tip[0]);nt.setAttribute('cy',tip[1]);}}
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
