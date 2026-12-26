@@ -72,15 +72,6 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 #landGauge .glow{fill:none;stroke:rgba(0,205,255,.38);stroke-width:24;stroke-linecap:butt;filter:drop-shadow(0 0 16px rgba(0,205,255,.8))}
 #landGauge .prog{fill:none;stroke:#c8fbff;stroke-width:10;stroke-linecap:butt;filter:drop-shadow(0 0 10px rgba(0,220,255,.95))}
 
-#hbar{display:block;position:fixed;left:4vw;right:4vw;bottom:7dvh;z-index:6;pointer-events:none}
-#hbar .track{position:relative;height:26px;border-radius:13px;background:linear-gradient(180deg,#0a2438,#04101d);border:1px solid rgba(140,210,255,.45);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 6px 18px rgba(0,0,0,.6);overflow:visible}
-#hbar .fill{position:absolute;left:2px;top:2px;bottom:2px;width:0%;border-radius:11px;background:linear-gradient(180deg,#bfeaff,#38bdf8 45%,#0369a1);box-shadow:0 0 16px rgba(56,189,248,.85),inset 0 1px 0 rgba(255,255,255,.8)}
-#hbar .needle{position:absolute;top:-12px;bottom:-12px;width:4px;margin-left:-2px;left:0%;border-radius:2px;background:linear-gradient(180deg,#fff,#bae6fd 50%,#0284c7);box-shadow:0 0 12px rgba(125,211,252,.95)}
-#hbar .needle::before{content:'';position:absolute;left:50%;top:-9px;transform:translateX(-50%);border:7px solid transparent;border-top:10px solid #e0f2fe;filter:drop-shadow(0 0 6px rgba(125,211,252,.9))}
-#hbar .ticks{position:relative;height:12px;margin-top:5px}
-#hbar .ticks i{position:absolute;top:0;width:2px;height:8px;background:rgba(168,212,240,.65);transform:translateX(-1px)}
-#hbar .ticks i.major{height:12px;background:rgba(224,242,254,.95)}
-@media (orientation:landscape){#hbar{left:6vw;right:6vw;bottom:6dvh}#hbar .track{height:30px}}
 </style></head>
 <body>
 
@@ -166,7 +157,6 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 </svg>
 </div>
 <a id="ytBtn" href="https://www.youtube.com" aria-label="유튜브 열기"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></a>
-<div id="hbar"><div class="track"><div class="fill" id="hbarFill"></div><div class="needle" id="hbarNeedle"></div></div><div class="ticks" id="hbarTicks"></div></div>
 <div id="wakeDot" title="화면꺼짐방지"></div>
 <div id="limitSign" class="unknown" aria-label="지도 제한속도 참고">—</div><div id="roadState">GPS 확인 중</div><a id="osmAttr" href="https://www.openstreetmap.org/copyright" style="position:fixed;left:8px;bottom:6px;font-size:8px;color:rgba(180,210,235,.35);z-index:8;text-decoration:none">© OSM</a><button id="sound" type="button">🔇 경고음</button>
 <script>
@@ -289,10 +279,8 @@ function animate(now){
   fillL.setAttribute('stroke',speedColor(shown));
   
    {const p=(validSpeed||st<1.7)?Math.min(shown,MAX)/MAX*100:0;for(const id of['landProg','landGlow']){const e=document.getElementById(id);if(e)e.style.strokeDasharray=p+' 100';}for(const id of['landDimBand','landDimArc']){const e=document.getElementById(id);if(e)e.style.strokeDashoffset=-p;}}{const t=(validSpeed||st<1.7)?Math.min(shown,MAX)/MAX:0,a=(155+230*t)*Math.PI/180,cx=820,cy=410,rx=438,ry=388;const tip=[cx+rx*Math.cos(a),cy+ry*Math.sin(a)],tail=[cx+rx*0.80*Math.cos(a),cy+ry*0.80*Math.sin(a)];const nl=document.getElementById('landNeedleLine'),nt=document.getElementById('landNeedleTip');if(nl){nl.setAttribute('x1',tail[0]);nl.setAttribute('y1',tail[1]);nl.setAttribute('x2',tip[0]);nl.setAttribute('y2',tip[1]);}if(nt){nt.setAttribute('cx',tip[0]);nt.setAttribute('cy',tip[1]);}}
-  {const pct=Math.min(shown,MAX)/MAX*100;const hf=document.getElementById('hbarFill'),hn=document.getElementById('hbarNeedle');if(hf)hf.style.width='calc('+pct+'% - 4px)';if(hn)hn.style.left=pct+'%';}
   requestAnimationFrame(animate);
 }
-for(let v=0;v<=MAX;v+=10){const i=document.createElement('i');i.style.left=(v/MAX*100)+'%';if(v%60===0)i.className='major';document.getElementById('hbarTicks').appendChild(i);}
 requestAnimationFrame(animate);
 /* ROAD_ENGINE */
 
