@@ -69,8 +69,8 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 #landGauge svg{width:100%;height:100%;display:block}
 #landGauge .dimBand{fill:none;stroke:rgba(2,12,22,.40);stroke-width:66;stroke-linecap:butt}
 #landGauge .dimArc{fill:none;stroke:rgba(2,12,22,.68);stroke-width:15;stroke-linecap:butt}
-#landGauge .glow{fill:none;stroke:rgba(0,180,255,.45);stroke-width:38;stroke-linecap:butt;filter:drop-shadow(0 0 16px rgba(0,205,255,.8))}
-#landGauge .prog{fill:none;stroke:url(#progMetal);stroke-width:24;stroke-linecap:butt;filter:drop-shadow(0 0 10px rgba(0,220,255,.95))}
+#landGauge .glow{fill:none;stroke:rgba(0,205,255,.38);stroke-width:24;stroke-linecap:butt;filter:drop-shadow(0 0 16px rgba(0,205,255,.8))}
+#landGauge .prog{fill:none;stroke:#c8fbff;stroke-width:10;stroke-linecap:butt;filter:drop-shadow(0 0 10px rgba(0,220,255,.95))}
 
 #hbar{position:fixed;left:4vw;right:4vw;bottom:7dvh;z-index:6;pointer-events:none}
 #hbar .track{position:relative;height:26px;border-radius:13px;background:linear-gradient(180deg,#0a2438,#04101d);border:1px solid rgba(140,210,255,.45);box-shadow:inset 0 2px 8px rgba(0,0,0,.8),0 6px 18px rgba(0,0,0,.6);overflow:visible}
@@ -129,7 +129,7 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 
 
 <div id="landWrap">
-<div id="landGauge"><svg viewBox="0 0 1624 750" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9beaff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="75%" stop-color="#008fd0"/><stop offset="100%" stop-color="#eafcff"/></linearGradient><linearGradient id="metalLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient></defs><path id="landDimBand" class="dimBand" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landDimArc" class="dimArc" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landGlow" class="glow" pathLength="100" stroke-dasharray="0 100" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landProg" class="prog" pathLength="100" stroke-dasharray="0 100" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landSeg" pathLength="100" stroke-dasharray="0.55 1.45" d="M 423 574 A 438 388 0 1 1 1217 574" style="fill:none;stroke:rgba(2,10,20,.85);stroke-width:30;stroke-linecap:butt"/><text id="speedNumL" x="818" y="468" text-anchor="middle" fill="url(#metalLand)" stroke="rgba(10,30,50,.65)" stroke-width="2" font-size="230" font-weight="800">0</text><text x="818" y="522" text-anchor="middle" fill="#a8d4f0" font-size="30" letter-spacing="6">km/h</text></svg></div>
+<div id="landGauge"><svg viewBox="0 0 1624 750" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="progMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#9beaff"/><stop offset="35%" stop-color="#39d5ff"/><stop offset="75%" stop-color="#008fd0"/><stop offset="100%" stop-color="#eafcff"/></linearGradient><linearGradient id="metalLand" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient></defs><path id="landDimBand" class="dimBand" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landDimArc" class="dimArc" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landGlow" class="glow" pathLength="100" stroke-dasharray="0 100" d="M 423 574 A 438 388 0 1 1 1217 574"/><path id="landProg" class="prog" pathLength="100" stroke-dasharray="0 100" d="M 423 574 A 438 388 0 1 1 1217 574"/><g id="landNeedle" style="filter:drop-shadow(0 0 10px rgba(80,220,255,.95))"><line id="landNeedleLine" x1="423" y1="574" x2="470" y2="520" stroke="#eafcff" stroke-width="12" stroke-linecap="round"/><circle id="landNeedleTip" cx="423" cy="574" r="13" fill="#ffffff" stroke="#39d5ff" stroke-width="5"/></g><text id="speedNumL" x="818" y="468" text-anchor="middle" fill="url(#metalLand)" stroke="rgba(10,30,50,.65)" stroke-width="2" font-size="230" font-weight="800">0</text><text x="818" y="522" text-anchor="middle" fill="#a8d4f0" font-size="30" letter-spacing="6">km/h</text></svg></div>
 
 <svg viewBox="0 0 800 400" preserveAspectRatio="none">
   <defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#cfe6f5"/><stop offset="52%" stop-color="#6f8aa3"/><stop offset="58%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#8fb3cc"/></linearGradient>
@@ -280,7 +280,7 @@ function animate(now){
   const deg=START+SWEEP*Math.min(shown,MAX)/MAX;
   fillP.setAttribute('d',arcPath(shown));
   fillP.setAttribute('stroke',speedColor(shown));
-  const numTxt=validSpeed?String(Math.round(shown)):'—';if(numTxt!==lastNum){lastNum=numTxt;document.getElementById('speedNum').textContent=numTxt;document.getElementById('speedNumL').textContent=numTxt;}
+  const numTxt=(validSpeed||st<1.7)?String(Math.round(shown)):'—';if(numTxt!==lastNum){lastNum=numTxt;document.getElementById('speedNum').textContent=numTxt;document.getElementById('speedNumL').textContent=numTxt;}
   const f=START_FRAC+(END_FRAC-START_FRAC)*Math.min(shown,MAX)/MAX;
   let pts='';
   for(let ff=START_FRAC;ff<=f;ff+=0.004){const q=pointAtFraction(outerPts,ff%1);pts+=q[0].toFixed(1)+','+q[1].toFixed(1)+' ';}
@@ -288,7 +288,7 @@ function animate(now){
   fillL.setAttribute('points',shown>0.5?pts:'');
   fillL.setAttribute('stroke',speedColor(shown));
   
-   {const p=validSpeed?Math.min(shown,MAX)/MAX*100:0;for(const id of['landProg','landGlow']){const e=document.getElementById(id);if(e)e.style.strokeDasharray=p+' 100';}for(const id of['landDimBand','landDimArc']){const e=document.getElementById(id);if(e)e.style.strokeDashoffset=-p;}}
+   {const p=(validSpeed||st<1.7)?Math.min(shown,MAX)/MAX*100:0;for(const id of['landProg','landGlow']){const e=document.getElementById(id);if(e)e.style.strokeDasharray=p+' 100';}for(const id of['landDimBand','landDimArc']){const e=document.getElementById(id);if(e)e.style.strokeDashoffset=-p;}}{const t=(validSpeed||st<1.7)?Math.min(shown,MAX)/MAX:0,a=(155+230*t)*Math.PI/180,cx=820,cy=410,rx=438,ry=388;const tip=[cx+rx*Math.cos(a),cy+ry*Math.sin(a)],tail=[cx+rx*0.80*Math.cos(a),cy+ry*0.80*Math.sin(a)];const nl=document.getElementById('landNeedleLine'),nt=document.getElementById('landNeedleTip');if(nl){nl.setAttribute('x1',tail[0]);nl.setAttribute('y1',tail[1]);nl.setAttribute('x2',tip[0]);nl.setAttribute('y2',tip[1]);}if(nt){nt.setAttribute('cx',tip[0]);nt.setAttribute('cy',tip[1]);}}
   {const pct=Math.min(shown,MAX)/MAX*100;const hf=document.getElementById('hbarFill'),hn=document.getElementById('hbarNeedle');if(hf)hf.style.width='calc('+pct+'% - 4px)';if(hn)hn.style.left=pct+'%';}
   requestAnimationFrame(animate);
 }
