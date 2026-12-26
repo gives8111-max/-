@@ -44,14 +44,6 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 #fillP,#fillL{display:none}
 #ticksL{display:block}
 #jarvisTitle{display:none}
-
-#infoCards{position:fixed;left:4vw;right:4vw;bottom:15dvh;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;pointer-events:none}
-#infoCards .card{background:linear-gradient(180deg,rgba(16,52,80,.88),rgba(4,20,36,.92));border:1px solid rgba(140,210,255,.4);border-radius:12px;padding:8px 4px 7px;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.55)}
-#infoCards .lab{font-size:10px;letter-spacing:1px;color:#8fb8d8}
-#infoCards .val{font-size:19px;font-weight:700;color:#eaf6ff;line-height:1.25;font-variant-numeric:tabular-nums}
-#infoCards .unit{font-size:10px;color:#8fb8d8;font-weight:400}
-#infoCards .card.obd .val{color:#5f87a8;font-size:13px;padding:3px 0}
-@media (orientation:landscape){#infoCards{left:6vw;right:6vw;bottom:15dvh;grid-template-columns:repeat(8,1fr)}#infoCards .val{font-size:17px}}
 </style>
 <style>
 #limitSign{display:none;left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));width:54px;height:54px;font-size:23px}
@@ -174,16 +166,6 @@ body{background:#020d18 url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 </svg>
 </div>
 <a id="ytBtn" href="https://www.youtube.com" aria-label="유튜브 열기"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></a>
-<div id="infoCards">
-<div class="card"><div class="lab">최고속도</div><div class="val"><span id="icMax">0</span> <span class="unit">km/h</span></div></div>
-<div class="card"><div class="lab">평균속도</div><div class="val"><span id="icAvg">0</span> <span class="unit">km/h</span></div></div>
-<div class="card"><div class="lab">이동거리</div><div class="val"><span id="icDist">0.0</span> <span class="unit">km</span></div></div>
-<div class="card"><div class="lab">주행시간</div><div class="val" id="icTime">0:00</div></div>
-<div class="card"><div class="lab">GPS 정확도</div><div class="val"><span id="icAcc">—</span> <span class="unit">m</span></div></div>
-<div class="card"><div class="lab">진행방향</div><div class="val" id="icHead">—</div></div>
-<div class="card obd"><div class="lab">RPM · OBD</div><div class="val">연결 전</div></div>
-<div class="card obd"><div class="lab">수온 · OBD</div><div class="val">연결 전</div></div>
-</div>
 <div id="hbar"><div class="track"><div class="fill" id="hbarFill"></div><div class="needle" id="hbarNeedle"></div></div><div class="ticks" id="hbarTicks"></div></div>
 <div id="wakeDot" title="화면꺼짐방지"></div>
 <div id="limitSign" class="unknown" aria-label="지도 제한속도 참고">—</div><div id="roadState">GPS 확인 중</div><a id="osmAttr" href="https://www.openstreetmap.org/copyright" style="position:fixed;left:8px;bottom:6px;font-size:8px;color:rgba(180,210,235,.35);z-index:8;text-decoration:none">© OSM</a><button id="sound" type="button">🔇 경고음</button>
@@ -472,7 +454,7 @@ function startGPS(){
   const fix={lat:c.latitude,lon:c.longitude,accuracy:c.accuracy,kmh:c.speed*3.6,heading:Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360?c.heading:null,at:pos.timestamp};
   if(!Number.isFinite(fix.heading)&&previousGoodFix&&now-previousGoodFix.at<10000&&haversine(previousGoodFix,fix)>Math.max(12,previousGoodFix.accuracy+fix.accuracy))fix.heading=headingBetween(previousGoodFix,fix);
   if(!previousGoodFix||now-previousGoodFix.at>9000||haversine(previousGoodFix,fix)>20)previousGoodFix=fix;
-  lastFix=fix;validSpeed=true;target=fix.kmh<1?0:fix.kmh;updateCards(fix);
+  lastFix=fix;validSpeed=true;target=fix.kmh<1?0:fix.kmh;
   if(currentRoad&&(!Number.isFinite(fix.heading)||fix.accuracy>25||fix.kmh<8))unknown('GPS·주행 방향 확인 중');
   evaluateFix();
  },err=>noGPS(err.code===1?'위치 권한을 허용해 주세요':'GPS 신호 없음'),{enableHighAccuracy:true,maximumAge:1000,timeout:10000});
@@ -482,29 +464,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('touchstart',()=>{keepAwake();if(!soundOn)soundBtn.click();},{passive:true});
 document.addEventListener('click',keepAwake);
 
-// --- 차량 정보 카드 ---
-let tripDist=0,tripTime=0,maxSpeed=0,lastTripFix=null,lastTripAt=null;
-const DIRS=['북','북동','동','남동','남','남서','서','북서'];
-function fmtTime(sec){const m=Math.floor(sec/60),h=Math.floor(m/60);return h>0?h+':'+String(m%60).padStart(2,'0'):m+':'+String(Math.floor(sec%60)).padStart(2,'0')}
-function updateCards(fix){
- if(fix){
-  if(fix.kmh>maxSpeed)maxSpeed=fix.kmh;
-  const now=fix.at;
-  if(lastTripFix&&now>lastTripAt&&now-lastTripAt<15000){
-   const d=haversine(lastTripFix,fix);
-   if(d>2&&d<500&&fix.kmh>2)tripDist+=d;
-   if(fix.kmh>2)tripTime+=(now-lastTripAt)/1000;
-  }
-  lastTripFix=fix;lastTripAt=now;
-  document.getElementById('icAcc').textContent=Math.round(fix.accuracy);
-  document.getElementById('icHead').textContent=Number.isFinite(fix.heading)?DIRS[Math.round(fix.heading/45)%8]:'—';
- }
- document.getElementById('icMax').textContent=Math.round(maxSpeed);
- document.getElementById('icDist').textContent=(tripDist/1000).toFixed(1);
- document.getElementById('icTime').textContent=fmtTime(tripTime);
- document.getElementById('icAvg').textContent=tripTime>10?Math.round(tripDist/tripTime*3.6):0;
-}
-if(DEMO_SPEED>0){maxSpeed=DEMO_SPEED;updateCards(null);document.getElementById('icAcc').textContent='데모';}
 unknown('GPS 신호를 찾는 중…');keepAwake();if(!(DEMO_SPEED>0))startGPS();
 
 </script>
