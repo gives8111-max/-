@@ -320,6 +320,7 @@ function matchRoad(rows,fix){
 /* ROAD_APP */
 
 let watchId=null,wakeLock=null,lastFix=null,previousGoodFix=null,currentRoad=null,validSpeed=false;
+const DEMO_SPEED=Number(new URLSearchParams(location.search).get('demo'));if(Number.isFinite(DEMO_SPEED)&&DEMO_SPEED>0){validSpeed=true;target=DEMO_SPEED;shown=0;}
 let nearCam=null;
 function checkCam(fix){
  nearCam=null;let best=600;
@@ -422,7 +423,7 @@ async function keepAwake(){
   wakeLock.addEventListener('release',()=>document.getElementById('wakeDot').classList.remove('on'));
  }catch{}
 }
-function noGPS(message){validSpeed=false;lastFix=null;previousGoodFix=null;target=0;unknown(message)}
+function noGPS(message){if(DEMO_SPEED>0){validSpeed=true;target=DEMO_SPEED;return}validSpeed=false;lastFix=null;previousGoodFix=null;target=0;unknown(message)}
 function startGPS(){
  if(!navigator.geolocation){noGPS('GPS 미지원');return}
  watchId=navigator.geolocation.watchPosition(pos=>{
@@ -440,7 +441,7 @@ setInterval(()=>{if(lastFix&&Date.now()-lastFix.at>5000)noGPS('GPS 신호 없음
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){noGPS('GPS 재확인 중');keepAwake()}else noGPS('화면 비활성 · 안내 중지')});
 document.addEventListener('touchstart',()=>{keepAwake();if(!soundOn)soundBtn.click();},{passive:true});
 document.addEventListener('click',keepAwake);
-unknown('GPS 신호를 찾는 중…');keepAwake();startGPS();
+unknown('GPS 신호를 찾는 중…');keepAwake();if(!(DEMO_SPEED>0))startGPS();
 
 </script>
 </body>
